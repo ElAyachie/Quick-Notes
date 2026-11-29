@@ -49,6 +49,10 @@ public class ReminderScheduler {
     // Scheduling a reminder that is already scheduled replaces it.
     @WorkerThread
     public void schedule(Reminder reminder) {
+        if (reminder.getType() == ReminderType.NEARBY) {
+            // Watched by NearbyWatcher, all nearby reminders together.
+            return;
+        }
         if (reminder.getType() == ReminderType.LOCATION) {
             watchPlace(reminder);
         } else {
@@ -58,6 +62,11 @@ public class ReminderScheduler {
 
     @WorkerThread
     public void cancel(Reminder reminder) {
+        if (reminder.getType() == ReminderType.NEARBY) {
+            // Its places stop being watched at NearbyWatcher's next refresh; until then one
+            // reached finds no reminder waiting for it.
+            return;
+        }
         if (reminder.getType() == ReminderType.LOCATION) {
             waitFor(geofencingClient.removeGeofences(
                             Collections.singletonList(GeofenceReceiver.geofenceId(reminder.getId()))),
@@ -125,7 +134,8 @@ public class ReminderScheduler {
                 .addGeofence(geofence)
                 .build();
         // This fails when location is switched off on the device, among other reasons.
-        waitFor(geofencingClient.addGeofences(request, geofenceIntent()), "watch", reminder);
+        waitFor(geofencingClient.addGeofences(request, GeofenceReceiver.pendingIntent(context)),
+                "watch", reminder);
     }
 
     private void waitFor(Task<Void> request, String action, Reminder reminder) {
@@ -136,16 +146,5 @@ public class ReminderScheduler {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-    }
-
-    // One intent serves every geofence; the event it delivers says which ones were crossed.
-    // Play services writes that event into the intent, so the intent has to be mutable.
-    private PendingIntent geofenceIntent() {
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            flags |= PendingIntent.FLAG_MUTABLE;
-        }
-        return PendingIntent.getBroadcast(context, 0,
-                new Intent(context, GeofenceReceiver.class), flags);
     }
 }

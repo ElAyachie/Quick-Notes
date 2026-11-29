@@ -224,6 +224,37 @@ public class MigrationTest {
         assertTrue(database.savedPlaceDao().insert(new SavedPlace("Home", 42.35, -71.08)) > 0);
     }
 
+    @Test
+    public void version8RemindersKeepWorkingAndNearbyRemindersCanBeAdded() throws Exception {
+        SQLiteDatabase v8 = createDatabaseAtVersion(8);
+        v8.execSQL("INSERT INTO folders (id, name) VALUES (1, 'Unclassified')");
+        v8.execSQL("INSERT INTO notes (id, folder_id, title, content, created_at, updated_at) "
+                + "VALUES (7, 1, 'Gift for Sara', '', 100, 200)");
+        v8.execSQL("INSERT INTO reminders "
+                + "(id, note_id, type, latitude, longitude, radius_meters, place_name, repeat, "
+                + "repeat_days, place_trigger) "
+                + "VALUES (9, 7, 'LOCATION', 42.35, -71.07, 200, 'Market', 'NONE', 0, 'ARRIVING')");
+        v8.close();
+
+        AppDatabase database = openMigrated();
+
+        Reminder old = database.reminderDao().getById(9);
+        assertNotNull(old);
+        assertNull(old.getPlaceKinds());
+        assertTrue(old.getKinds().isEmpty());
+        assertEquals(1, database.reminderDao().countWaitingLocation());
+        long nearbyId = database.reminderDao().insert(
+                Reminder.nearAny(7, Arrays.asList("gift shop", "mall")));
+        assertEquals(Arrays.asList("gift shop", "mall"),
+                database.reminderDao().getWaitingNearby().get(0).getKinds());
+        KindPlaceDao kindPlaces = database.kindPlaceDao();
+        kindPlaces.saveLookups(Collections.singletonList(new KindLookup("846,-1422", "mall", 1)),
+                Collections.singletonList(new KindPlace(0, "846,-1422", "mall", "w1", "Prudential",
+                        42.347, -71.082, null)));
+        kindPlaces.insertAlerts(Collections.singletonList(NearbyAlert.alerted(nearbyId, "w1", 5)));
+        assertEquals(1, kindPlaces.getAlerts(Collections.singletonList(nearbyId)).size());
+    }
+
     // Opening the database runs the migrations. Room then compares the resulting tables with the
     // current entities and throws if they differ.
     private AppDatabase openMigrated() {
@@ -231,7 +262,7 @@ public class MigrationTest {
                 .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3,
                         AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5,
                         AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7,
-                        AppDatabase.MIGRATION_7_8)
+                        AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9)
                 .build();
         return migrated;
     }

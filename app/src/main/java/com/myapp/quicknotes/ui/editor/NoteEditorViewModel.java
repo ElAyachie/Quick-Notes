@@ -151,6 +151,13 @@ public class NoteEditorViewModel extends AndroidViewModel {
         }
     }
 
+    public void addNearbyReminder(List<String> kinds) {
+        Note stored = note.getValue();
+        if (stored != null && !stored.isNew()) {
+            reminders.addNearbyReminder(stored.getId(), kinds);
+        }
+    }
+
     // Setting a reminder can take several steps (saving the note, permission prompts). This is
     // the kind of reminder those steps are leading up to.
     public ReminderType getPendingReminderType() {

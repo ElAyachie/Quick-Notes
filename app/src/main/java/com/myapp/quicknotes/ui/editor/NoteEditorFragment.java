@@ -32,13 +32,18 @@ import com.myapp.quicknotes.data.Note;
 import com.myapp.quicknotes.data.ReminderType;
 import com.myapp.quicknotes.data.Repeat;
 import com.myapp.quicknotes.databinding.NoteFormBinding;
+import com.myapp.quicknotes.places.ErrandGuess;
+import com.myapp.quicknotes.reminders.LocationAccess;
 import com.myapp.quicknotes.ui.common.FolderPicker;
 import com.myapp.quicknotes.ui.common.Formats;
+import com.myapp.quicknotes.ui.common.NearbyKindsPicker;
 import com.myapp.quicknotes.ui.common.ReminderText;
 import com.myapp.quicknotes.ui.common.ReminderTimePicker;
 import com.myapp.quicknotes.ui.common.Screens;
 import com.myapp.quicknotes.ui.placepicker.LocationPermissionRequest;
 import com.myapp.quicknotes.ui.placepicker.PlacePickerViewModel;
+
+import java.util.List;
 
 // Edits one note: its title, folder and text. Also where a reminder is attached to the note.
 public class NoteEditorFragment extends Fragment {
@@ -59,6 +64,9 @@ public class NoteEditorFragment extends Fragment {
 
     private final LocationPermissionRequest locationPermission =
             new LocationPermissionRequest(this, this::openPlacePicker);
+    private final LocationPermissionRequest nearbyLocationPermission =
+            new LocationPermissionRequest(this, R.string.nearby_background_location_message,
+                    this::pickNearbyKinds);
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -196,9 +204,31 @@ public class NoteEditorFragment extends Fragment {
     private void chooseWhenOrWhere() {
         if (viewModel.getPendingReminderType() == ReminderType.LOCATION) {
             locationPermission.start();
+        } else if (viewModel.getPendingReminderType() == ReminderType.NEARBY) {
+            nearbyLocationPermission.start();
         } else {
             ReminderTimePicker.showForNewReminder(requireContext(), this::setReminder);
         }
+    }
+
+    // The kinds the note's words suggest come ticked.
+    private void pickNearbyKinds() {
+        if (form == null) {
+            return;
+        }
+        NearbyKindsPicker.show(requireContext(),
+                ErrandGuess.kindsFor(title() + " " + content()), kinds -> {
+                    viewModel.addNearbyReminder(kinds);
+                    Toast.makeText(requireContext(), nearbyReminderSetMessage(kinds),
+                            Toast.LENGTH_LONG).show();
+                });
+    }
+
+    private String nearbyReminderSetMessage(List<String> kinds) {
+        if (!LocationAccess.isLocationOn(requireContext())) {
+            return getString(R.string.location_reminder_set_but_location_off);
+        }
+        return getString(R.string.nearby_reminder_set, Formats.kinds(requireContext(), kinds));
     }
 
     private void openPlacePicker() {
@@ -253,6 +283,10 @@ public class NoteEditorFragment extends Fragment {
             }
             if (item.getItemId() == R.id.action_set_location_reminder) {
                 startSettingReminder(ReminderType.LOCATION);
+                return true;
+            }
+            if (item.getItemId() == R.id.action_set_nearby_reminder) {
+                startSettingReminder(ReminderType.NEARBY);
                 return true;
             }
             if (item.getItemId() == R.id.action_delete_note) {

@@ -37,6 +37,7 @@ import com.myapp.quicknotes.places.PlaceSuggestion;
 import com.myapp.quicknotes.places.SearchArea;
 import com.myapp.quicknotes.reminders.LocationAccess;
 import com.myapp.quicknotes.ui.common.Formats;
+import com.myapp.quicknotes.ui.common.NearbyKindsPicker;
 import com.myapp.quicknotes.ui.common.ReminderText;
 import com.myapp.quicknotes.ui.common.ReminderTimePicker;
 import com.myapp.quicknotes.ui.common.Screens;
@@ -96,6 +97,9 @@ public class QuickAddFragment extends Fragment {
             new LocationPermissionRequest(this, this::setLocationReminder);
     private final LocationPermissionRequest locationForMap =
             new LocationPermissionRequest(this, this::openPlacePicker);
+    private final LocationPermissionRequest locationForNearby =
+            new LocationPermissionRequest(this, R.string.nearby_background_location_message,
+                    this::setNearbyReminder);
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -235,6 +239,16 @@ public class QuickAddFragment extends Fragment {
                             this::setTimeReminder));
                 }
                 break;
+            case NEARBY:
+                binding.triggerIcon.setImageResource(R.drawable.ic_store);
+                binding.triggerText.setText(getString(R.string.near_any_kinds,
+                        Formats.kinds(requireContext(), state.kinds)));
+                binding.confirmButton.setText(R.string.set_reminder);
+                binding.confirmButton.setOnClickListener(button ->
+                        whenNotificationsAsked(locationForNearby::start));
+                showChange(R.string.quick_add_change_kinds, () -> NearbyKindsPicker.show(
+                        requireContext(), state.kinds, viewModel::setKinds));
+                break;
             default:
                 binding.triggerIcon.setImageResource(R.drawable.ic_place);
                 showPlace(state, command);
@@ -365,6 +379,18 @@ public class QuickAddFragment extends Fragment {
             }
             finish(getString(message));
         });
+    }
+
+    private void setNearbyReminder() {
+        QuickAddViewModel.State state = viewModel.getState().getValue();
+        if (binding == null || state == null) {
+            return;
+        }
+        String kinds = Formats.kinds(requireContext(), state.kinds);
+        viewModel.setNearbyReminder(noteText(), () -> finish(
+                LocationAccess.isLocationOn(requireContext())
+                        ? getString(R.string.nearby_reminder_set, kinds)
+                        : getString(R.string.location_reminder_set_but_location_off)));
     }
 
     private void askThenOpenPlacePicker() {

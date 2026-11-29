@@ -6,7 +6,12 @@ import com.myapp.quicknotes.data.DaysOfWeek;
 import com.myapp.quicknotes.data.PlaceTrigger;
 import com.myapp.quicknotes.data.Repeat;
 
+import com.myapp.quicknotes.places.PlaceKinds;
+
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -14,7 +19,9 @@ import java.util.regex.Pattern;
 // Reads a request with patterns, on the phone, in English: how it opens ("set me a location
 // reminder", "remind me", "note to self"), then when (SpokenTime), then where ("when I get to
 // Walgreens", "when I leave work", "at Target"). What is left is the note. A place said with an
-// arriving or leaving phrase wins over a time, since a reminder has one or the other.
+// arriving or leaving phrase wins over a time, since a reminder has one or the other. A kind of
+// place said with "a", "any" or in the plural ("when I'm near a pharmacy", "when I pass any
+// gift shop or mall", "near drugstores") means any place of that kind: a nearby reminder.
 //
 // It reads common phrasings, not every one; the screen shows what it understood before anything
 // is saved.
@@ -60,6 +67,13 @@ public class RuleCommandReader implements CommandReader {
     // not a place).
     private static final Pattern AT_PLACE = Pattern.compile(
             "\\b(?:at|near)\\s+(?:the\\s+)?" + PLACE, FLAGS);
+    // "a gift shop or a mall", "any pharmacy, supermarket or bakery".
+    private static final Pattern KIND_LIST_SEPARATOR = Pattern.compile(
+            "\\s*(?:,\\s*(?:or\\s+)?|\\s+or\\s+)\\s*", FLAGS);
+    // More of a list of kinds, after the place: ", a supermarket or a bakery".
+    private static final Pattern MORE_KINDS = Pattern.compile("\\s*,\\s*(?:or\\s+|and\\s+)?"
+            + PLACE, FLAGS);
+    private static final Pattern ANY_ARTICLE =Pattern.compile("^(?:a|an|any|some)\\s+", FLAGS);
     private static final Pattern EVERY_VISIT = Pattern.compile(
             "\\b(?:every\\s+time|each\\s+time|every\\s+visit|whenever)\\b", FLAGS);
 
@@ -126,13 +140,35 @@ public class RuleCommandReader implements CommandReader {
         }
         if (m == null && time.triggerAt == null) {
             Matcher at = find(AT_PLACE, body);
-            if (at != null && (hint == Hint.LOCATION || looksLikeAName(at.group(1)))) {
+            if (at != null && (hint == Hint.LOCATION || looksLikeAName(at.group(1))
+                    || !kindsSaid(at.group(1), true).isEmpty())) {
                 m = at;
             }
         }
+        List<String> kinds = new ArrayList<>();
         if (m != null) {
             place = placeName(m.group(m.groupCount()));
-            body = body.substring(0, m.start()) + " " + body.substring(m.end());
+            int end = m.end();
+            // Leaving any shop at all isn't something to be reminded of.
+            if (place != null && trigger == PlaceTrigger.ARRIVING) {
+                kinds.addAll(kindsSaid(place, true));
+                // A place stops at a comma, but a list of kinds goes on past it: "a grocery
+                // store, a supermarket or a bakery".
+                Matcher more = MORE_KINDS.matcher(body);
+                while (!kinds.isEmpty() && more.region(end, body.length()).lookingAt()) {
+                    List<String> listed = kindsSaid(more.group(1), false);
+                    if (listed.isEmpty()) {
+                        break;
+                    }
+                    for (String kind : listed) {
+                        if (!kinds.contains(kind)) {
+                            kinds.add(kind);
+                        }
+                    }
+                    end = more.end();
+                }
+            }
+            body = body.substring(0, m.start()) + " " + body.substring(end);
         }
         Matcher visit = EVERY_VISIT.matcher(body);
         if (visit.find()) {
@@ -141,6 +177,10 @@ public class RuleCommandReader implements CommandReader {
         }
         String text = task(body);
 
+        if (!kinds.isEmpty()) {
+            return new Command(Command.Kind.NEARBY, text, null, null, PlaceTrigger.ARRIVING,
+                    Repeat.NONE, DaysOfWeek.NONE, kinds);
+        }
         if (place != null || hint == Hint.LOCATION) {
             return new Command(Command.Kind.LOCATION, text, null, place, trigger,
                     everyVisit ? Repeat.EVERY_ARRIVAL : Repeat.NONE, DaysOfWeek.NONE);
@@ -175,6 +215,31 @@ public class RuleCommandReader implements CommandReader {
     private static String placeName(String said) {
         String name = TRAILING.matcher(said.trim()).replaceFirst("").trim();
         return name.isEmpty() ? null : name;
+    }
+
+    // The kinds of place said as any place of them, or none. "A pharmacy", "any gift shop or
+    // mall" and "drugstores" name kinds; "the pharmacy" or "Walgreens" is one place. Further on
+    // in a list (`first` false), "bakery" is enough.
+    static List<String> kindsSaid(String said, boolean first) {
+        String phrase = placeName(said);
+        if (phrase == null) {
+            return Collections.emptyList();
+        }
+        boolean article = !first || ANY_ARTICLE.matcher(phrase).find();
+        boolean allPlural = true;
+        List<String> kinds = new ArrayList<>();
+        for (String part : KIND_LIST_SEPARATOR.split(phrase)) {
+            String words = ANY_ARTICLE.matcher(part.trim()).replaceFirst("");
+            String kind = PlaceKinds.errandKindNamed(words);
+            if (kind == null) {
+                return Collections.emptyList();
+            }
+            allPlural &= !PlaceKinds.namesOf(kind).contains(words.toLowerCase(Locale.ROOT));
+            if (!kinds.contains(kind)) {
+                kinds.add(kind);
+            }
+        }
+        return article || allPlural ? kinds : Collections.emptyList();
     }
 
     private static boolean looksLikeAName(String said) {

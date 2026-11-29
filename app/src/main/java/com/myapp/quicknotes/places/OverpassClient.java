@@ -5,6 +5,7 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
+import com.myapp.quicknotes.data.KindPlace;
 import com.myapp.quicknotes.data.NearbyPlace;
 
 import org.json.JSONException;
@@ -12,11 +13,13 @@ import org.json.JSONException;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
 import java.util.List;
 
-// Asks OpenStreetMap's public Overpass servers what is near a place. Only the place's coordinates
-// and radius are sent, never note text. The servers are free and need no key; they ask that apps
-// say who they are and don't send many requests at once, so lookups are made one at a time.
+// Asks OpenStreetMap's public Overpass servers what is near a place, or where the places of some
+// kinds are in a few tiles of the map. Only coordinates and kinds are sent, never note text. The
+// servers are free and need no key; they ask that apps say who they are and don't send many
+// requests at once, so lookups are made one at a time.
 public class OverpassClient {
     private static final String TAG = "OverpassClient";
     // Tried in order. The main server can take most of a minute to answer when busy.
@@ -38,6 +41,21 @@ public class OverpassClient {
             try {
                 String json = post(server, query);
                 return OverpassParser.parse(json, placeKey, latitude, longitude, radiusMeters);
+            } catch (IOException | JSONException e) {
+                Log.i(TAG, "No answer from " + server + ": " + e);
+            }
+        }
+        return null;
+    }
+
+    // Every place of these kinds in these tiles, or null when no server could be reached.
+    @Nullable
+    @WorkerThread
+    public List<KindPlace> placesOfKinds(Collection<String> tiles, Collection<String> kinds) {
+        String query = KindPlacesParser.query(tiles, kinds);
+        for (String server : SERVERS) {
+            try {
+                return KindPlacesParser.parse(post(server, query), tiles, kinds);
             } catch (IOException | JSONException e) {
                 Log.i(TAG, "No answer from " + server + ": " + e);
             }

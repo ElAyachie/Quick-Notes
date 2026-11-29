@@ -5,5 +5,7 @@ public enum ReminderType {
     // A moment in time.
     TIME,
     // Arriving near a place.
-    LOCATION
+    LOCATION,
+    // Coming near any place of chosen kinds while out.
+    NEARBY
 }

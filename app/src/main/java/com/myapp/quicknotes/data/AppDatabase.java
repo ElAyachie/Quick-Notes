@@ -11,8 +11,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 @Database(
         entities = {Folder.class, Note.class, Reminder.class, NoteChunk.class, NoteFts.class,
-                PlaceLookup.class, NearbyPlace.class, SavedPlace.class},
-        version = 8)
+                PlaceLookup.class, NearbyPlace.class, SavedPlace.class, KindLookup.class,
+                KindPlace.class, NearbyAlert.class},
+        version = 9)
 public abstract class AppDatabase extends RoomDatabase {
     private static final String FILE_NAME = "quicknotes.db";
 
@@ -28,11 +29,13 @@ public abstract class AppDatabase extends RoomDatabase {
 
     public abstract SavedPlaceDao savedPlaceDao();
 
+    public abstract KindPlaceDao kindPlaceDao();
+
     public static AppDatabase create(Context context) {
         return Room.databaseBuilder(context, AppDatabase.class, FILE_NAME)
                 .addCallback(SEED_DEFAULT_FOLDER)
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                        MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                        MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .build();
     }
 
@@ -163,6 +166,38 @@ public abstract class AppDatabase extends RoomDatabase {
             db.execSQL("CREATE TABLE IF NOT EXISTS `saved_places` ("
                     + "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, "
                     + "`latitude` REAL NOT NULL, `longitude` REAL NOT NULL)");
+        }
+    };
+
+    // Version 9 adds reminders that fire near any place of chosen kinds: the kinds on the
+    // reminder, the places of those kinds looked up from OpenStreetMap tile by tile, and what each
+    // reminder did near each place. No stored reminder is of this type yet.
+    public static final Migration MIGRATION_8_9 = new Migration(8, 9) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE reminders ADD COLUMN place_kinds TEXT");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `kind_lookups` ("
+                    + "`tile` TEXT NOT NULL, `kind` TEXT NOT NULL, "
+                    + "`looked_up_at` INTEGER NOT NULL, PRIMARY KEY(`tile`, `kind`))");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `kind_places` ("
+                    + "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`tile` TEXT NOT NULL, `kind` TEXT NOT NULL, `osm_id` TEXT NOT NULL, "
+                    + "`name` TEXT, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, "
+                    + "`opening_hours` TEXT, "
+                    + "FOREIGN KEY(`tile`, `kind`) REFERENCES `kind_lookups`(`tile`, `kind`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE )");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_kind_places_tile_kind` "
+                    + "ON `kind_places` (`tile`, `kind`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_kind_places_osm_id` "
+                    + "ON `kind_places` (`osm_id`)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `nearby_alerts` ("
+                    + "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`reminder_id` INTEGER NOT NULL, `osm_id` TEXT NOT NULL, "
+                    + "`at` INTEGER NOT NULL, `skipped` INTEGER NOT NULL, "
+                    + "FOREIGN KEY(`reminder_id`) REFERENCES `reminders`(`id`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE )");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_nearby_alerts_reminder_id` "
+                    + "ON `nearby_alerts` (`reminder_id`)");
         }
     };
 

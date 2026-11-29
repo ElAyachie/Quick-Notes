@@ -15,7 +15,9 @@ import androidx.core.content.ContextCompat;
 import androidx.navigation.NavDeepLinkBuilder;
 
 import com.myapp.quicknotes.R;
+import com.myapp.quicknotes.data.KindPlace;
 import com.myapp.quicknotes.data.Note;
+import com.myapp.quicknotes.ui.common.Formats;
 import com.myapp.quicknotes.ui.MainActivity;
 import com.myapp.quicknotes.ui.editor.NoteEditorViewModel;
 
@@ -52,6 +54,44 @@ public class ReminderNotifier {
         if (!canNotify()) {
             return;
         }
+        NotificationCompat.Builder notification = builder(note, note.getContent(),
+                note.getContent())
+                .addAction(0, context.getString(R.string.reminder_done),
+                        ReminderActionReceiver.done(context, reminderId, note.getId()))
+                .addAction(0, context.getString(R.string.snooze_short),
+                        ReminderActionReceiver.snoozeShort(context, reminderId, note.getId()))
+                .addAction(0, context.getString(R.string.snooze_long),
+                        ReminderActionReceiver.snoozeLong(context, reminderId, note.getId()));
+        post(reminderId, notification);
+    }
+
+    // A nearby reminder, with the place that set it off: "CVS (pharmacy) · 250 m away". Its
+    // buttons are "Done", which puts the reminder away for good, and "Not this one", which keeps
+    // it from going off near this place again. Left alone, it waits for the next place.
+    public void showNearby(long reminderId, Note note, KindPlace place, int distanceMeters) {
+        if (!canNotify()) {
+            return;
+        }
+        String distance = Formats.distance(context, distanceMeters);
+        String where = place.getName() != null
+                ? context.getString(R.string.nearby_notification_named, place.getName(),
+                place.getKind(), distance)
+                : context.getString(R.string.nearby_notification_unnamed,
+                Formats.capitalized(place.getKind()), distance);
+        String details = note.getContent().trim().isEmpty() ? where
+                : where + "\n" + note.getContent();
+        NotificationCompat.Builder notification = builder(note, where, details)
+                .setSubText(context.getString(R.string.nearby_osm_credit))
+                .addAction(0, context.getString(R.string.reminder_done),
+                        ReminderActionReceiver.nearbyDone(context, reminderId, note.getId()))
+                .addAction(0, context.getString(R.string.nearby_not_this_one),
+                        ReminderActionReceiver.nearbySkip(context, reminderId, note.getId(),
+                                place.getOsmId()));
+        post(reminderId, notification);
+    }
+
+    // `text` is the line shown folded, `details` what shows when the notification is expanded.
+    private NotificationCompat.Builder builder(Note note, String text, String details) {
         Bundle editorArgs = new Bundle();
         editorArgs.putLong(NoteEditorViewModel.ARG_NOTE_ID, note.getId());
         editorArgs.putLong(NoteEditorViewModel.ARG_FOLDER_ID, note.getFolderId());
@@ -61,22 +101,19 @@ public class ReminderNotifier {
                 .setDestination(R.id.noteEditorFragment)
                 .setArguments(editorArgs)
                 .createPendingIntent();
-
-        NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
+        return new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(context.getString(R.string.reminder_notification_title, note.getTitle()))
-                .setContentText(note.getContent())
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(note.getContent()))
+                .setContentTitle(context.getString(R.string.reminder_notification_title,
+                        note.getTitle()))
+                .setContentText(text)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(details))
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(openNote)
-                .setAutoCancel(true)
-                .addAction(0, context.getString(R.string.reminder_done),
-                        ReminderActionReceiver.done(context, reminderId, note.getId()))
-                .addAction(0, context.getString(R.string.snooze_short),
-                        ReminderActionReceiver.snoozeShort(context, reminderId, note.getId()))
-                .addAction(0, context.getString(R.string.snooze_long),
-                        ReminderActionReceiver.snoozeLong(context, reminderId, note.getId()));
+                .setAutoCancel(true);
+    }
+
+    private void post(long reminderId, NotificationCompat.Builder notification) {
         try {
             NotificationManagerCompat.from(context).notify((int) reminderId, notification.build());
         } catch (SecurityException e) {

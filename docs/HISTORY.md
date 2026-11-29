@@ -266,6 +266,30 @@ Square credited Google Maps, and the place-details request returned the store's 
 - With both emulators and a build running, both emulators closed by themselves during the check
   (probably memory). Run one emulator at a time while building.
 
+### 2026-11-29: Nearby reminders (3.3)
+
+A third kind of reminder, "Remind me near a kind of place": it goes off near any place of the
+chosen kinds (pharmacy, gift shop, supermarket and about 35 others) while the user is out, and
+stays waiting until marked done. The owner chose alerts while out, places ahead in the direction
+of travel only, and opening hours from the start.
+
+- **Watching**: `NearbyWatcher` geofences the nearest 60 matching places (300 m circles) plus an
+  area circle around the user; leaving the area runs `NearbyRefreshJob`, which looks up the new
+  area's places and re-registers. Places come from OpenStreetMap per 0.05° tile
+  (`KindPlacesParser`, `kind_lookups`/`kind_places`), kept 30 days.
+- **When it goes off** (`NearbyPolicy`, unit tested): kind wanted, not ruled out with "Not this
+  one", not closed by its `opening_hours` (io.leonard opening-hours-evaluator; hours past midnight
+  count as unknown, since the library misreads them), within 70° of the heading when moving faster
+  than 9 km/h, not within 150 m of a saved place called Home, and at most once per two hours.
+- Set from the note editor's menu (kinds the note suggests come ticked, `ErrandGuess`), from the
+  reminders list (edit kinds, Mark done), and from quick add ("when I'm near a gift shop", "near
+  any pharmacy or bakery", "near drugstores"). Database version 9 (`place_kinds` column, three
+  tables, `MIGRATION_8_9` checked against Room's exported schema).
+- **Not verified**: 148 JVM tests pass; the new device tests (`MigrationTest` 8→9,
+  `AppDatabaseTest` kind places and alerts) were written but not run, and the feature was not
+  driven in the app. The owner chose to test 3.3 themselves. GitHub Actions was down, so the
+  signed release depends on the `v3.3` tag's workflow running once it is back.
+
 ## Decisions and their reasons
 
 | Decision | Reason |

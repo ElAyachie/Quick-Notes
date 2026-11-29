@@ -19,11 +19,14 @@ import com.myapp.quicknotes.data.Reminder;
 import com.myapp.quicknotes.data.ReminderType;
 import com.myapp.quicknotes.data.ReminderWithNote;
 import com.myapp.quicknotes.databinding.FragmentRemindersBinding;
+import com.myapp.quicknotes.ui.common.NearbyKindsPicker;
 import com.myapp.quicknotes.ui.common.ReminderTimePicker;
 import com.myapp.quicknotes.ui.common.Screens;
 import com.myapp.quicknotes.ui.editor.NoteEditorViewModel;
 import com.myapp.quicknotes.ui.placepicker.PlacePickerViewModel;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 // Two lists: "Upcoming" holds the reminders still waiting to fire (time reminders soonest first,
@@ -88,28 +91,37 @@ public class RemindersFragment extends Fragment {
             openNote(item);
             return;
         }
-        String[] actions = {
-                getString(R.string.edit_reminder),
-                getString(R.string.open_note),
-                getString(R.string.delete)};
+        // A nearby reminder waits until it is put away, which can be done from here too.
+        boolean nearby = item.getReminder().getType() == ReminderType.NEARBY;
+        List<String> actions = new ArrayList<>();
+        List<Runnable> handlers = new ArrayList<>();
+        actions.add(getString(R.string.edit_reminder));
+        handlers.add(() -> edit(item.getReminder()));
+        if (nearby) {
+            actions.add(getString(R.string.mark_done));
+            handlers.add(() -> viewModel.markNearbyDone(item.getReminder()));
+        }
+        actions.add(getString(R.string.open_note));
+        handlers.add(() -> openNote(item));
+        actions.add(getString(R.string.delete));
+        handlers.add(() -> confirmDelete(item));
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(item.getNoteTitle())
-                .setItems(actions, (dialog, which) -> {
-                    if (which == 0) {
-                        edit(item.getReminder());
-                    } else if (which == 1) {
-                        openNote(item);
-                    } else {
-                        confirmDelete(item);
-                    }
-                })
+                .setItems(actions.toArray(new String[0]),
+                        (dialog, which) -> handlers.get(which).run())
                 .show();
     }
 
     // A time reminder is changed through the same questions that set it; a location
-    // reminder goes back to the map.
+    // reminder goes back to the map; a nearby one shows its kinds of place again.
     private void edit(Reminder reminder) {
-        if (reminder.getType() == ReminderType.TIME) {
+        if (reminder.getType() == ReminderType.NEARBY) {
+            NearbyKindsPicker.show(requireContext(), reminder.getKinds(), kinds -> {
+                viewModel.changeKinds(reminder, kinds);
+                Toast.makeText(requireContext(), R.string.reminder_updated, Toast.LENGTH_SHORT)
+                        .show();
+            });
+        } else if (reminder.getType() == ReminderType.TIME) {
             ReminderTimePicker.show(requireContext(),
                     Objects.requireNonNull(reminder.getTriggerAt()), reminder.getRepeat(),
                     reminder.getRepeatDays(),

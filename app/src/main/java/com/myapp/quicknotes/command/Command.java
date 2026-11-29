@@ -6,8 +6,11 @@ import androidx.annotation.Nullable;
 import com.myapp.quicknotes.data.PlaceTrigger;
 import com.myapp.quicknotes.data.Repeat;
 
-// What a spoken or typed request asks for: a note, and maybe a reminder of it at a time or a
-// place. A reminder whose time or place couldn't be read has it missing (null); the user then
+import java.util.Collections;
+import java.util.List;
+
+// What a spoken or typed request asks for: a note, and maybe a reminder of it at a time, at a
+// place, or near any place of some kinds ("when I'm near a pharmacy"). A reminder whose time or place couldn't be read has it missing (null); the user then
 // picks it.
 public final class Command {
     public enum Kind {
@@ -15,6 +18,7 @@ public final class Command {
         NOTE,
         TIME,
         LOCATION,
+        NEARBY,
     }
 
     @NonNull
@@ -34,10 +38,20 @@ public final class Command {
     @NonNull
     public final Repeat repeat;
     public final int repeatDays;
+    // NEARBY: the kinds of place (PlaceKinds' words); empty otherwise.
+    @NonNull
+    public final List<String> kinds;
 
     Command(@NonNull Kind kind, @NonNull String text, @Nullable Long triggerAt,
             @Nullable String place, @NonNull PlaceTrigger placeTrigger, @NonNull Repeat repeat,
             int repeatDays) {
+        this(kind, text, triggerAt, place, placeTrigger, repeat, repeatDays,
+                Collections.emptyList());
+    }
+
+    Command(@NonNull Kind kind, @NonNull String text, @Nullable Long triggerAt,
+            @Nullable String place, @NonNull PlaceTrigger placeTrigger, @NonNull Repeat repeat,
+            int repeatDays, @NonNull List<String> kinds) {
         this.kind = kind;
         this.text = text;
         this.triggerAt = triggerAt;
@@ -45,12 +59,13 @@ public final class Command {
         this.placeTrigger = placeTrigger;
         this.repeat = repeat;
         this.repeatDays = repeatDays;
+        this.kinds = kinds;
     }
 
     @NonNull
     @Override
     public String toString() {
         return kind + " \"" + text + "\" at=" + triggerAt + " place=" + place + " "
-                + placeTrigger + " " + repeat + " " + repeatDays;
+                + placeTrigger + " " + repeat + " " + repeatDays + " kinds=" + kinds;
     }
 }

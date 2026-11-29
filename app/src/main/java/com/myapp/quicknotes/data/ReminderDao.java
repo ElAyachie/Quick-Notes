@@ -30,6 +30,13 @@ public interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE fired_at IS NULL")
     List<Reminder> getUpcoming();
 
+    @Query("SELECT * FROM reminders WHERE fired_at IS NULL AND type = 'NEARBY' ORDER BY id")
+    List<Reminder> getWaitingNearby();
+
+    // Each of these has a watched place of its own.
+    @Query("SELECT COUNT(*) FROM reminders WHERE fired_at IS NULL AND type = 'LOCATION'")
+    int countWaitingLocation();
+
     @Nullable
     @Query("SELECT * FROM reminders WHERE id = :id")
     Reminder getById(long id);

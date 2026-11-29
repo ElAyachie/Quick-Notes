@@ -11,14 +11,19 @@ import com.myapp.quicknotes.QuickNotesApp;
 import java.util.concurrent.TimeUnit;
 
 // Runs when a button on a reminder's notification is pressed. Every button puts the notification
-// away; the snooze buttons also set a new reminder for the same note a little later.
+// away; the snooze buttons also set a new reminder for the same note a little later. A nearby
+// reminder's "Done" moves it to history, and its "Not this one" rules out the place it went off
+// near.
 public class ReminderActionReceiver extends BroadcastReceiver {
     // The buttons differ in their action, which also keeps their pending intents apart.
     private static final String ACTION_DONE = "com.myapp.quicknotes.reminders.DONE";
     private static final String ACTION_SNOOZE_SHORT = "com.myapp.quicknotes.reminders.SNOOZE_SHORT";
     private static final String ACTION_SNOOZE_LONG = "com.myapp.quicknotes.reminders.SNOOZE_LONG";
+    private static final String ACTION_NEARBY_DONE = "com.myapp.quicknotes.reminders.NEARBY_DONE";
+    private static final String ACTION_NEARBY_SKIP = "com.myapp.quicknotes.reminders.NEARBY_SKIP";
     private static final String EXTRA_REMINDER_ID = "reminderId";
     private static final String EXTRA_NOTE_ID = "noteId";
+    private static final String EXTRA_OSM_ID = "osmId";
 
     // The button labels (snooze_short, snooze_long in strings.xml) state these lengths.
     private static final long SHORT_SNOOZE_MILLIS = TimeUnit.MINUTES.toMillis(10);
@@ -36,9 +41,23 @@ public class ReminderActionReceiver extends BroadcastReceiver {
         return button(context, ACTION_SNOOZE_LONG, reminderId, noteId);
     }
 
+    static PendingIntent nearbyDone(Context context, long reminderId, long noteId) {
+        return button(context, ACTION_NEARBY_DONE, reminderId, noteId);
+    }
+
+    static PendingIntent nearbySkip(Context context, long reminderId, long noteId, String osmId) {
+        return button(context, new Intent().putExtra(EXTRA_OSM_ID, osmId), ACTION_NEARBY_SKIP,
+                reminderId, noteId);
+    }
+
     private static PendingIntent button(Context context, String action, long reminderId,
                                         long noteId) {
-        Intent intent = new Intent(context, ReminderActionReceiver.class)
+        return button(context, new Intent(), action, reminderId, noteId);
+    }
+
+    private static PendingIntent button(Context context, Intent intent, String action,
+                                        long reminderId, long noteId) {
+        intent.setClass(context, ReminderActionReceiver.class)
                 .setAction(action)
                 .putExtra(EXTRA_REMINDER_ID, reminderId)
                 .putExtra(EXTRA_NOTE_ID, noteId);
@@ -56,6 +75,26 @@ public class ReminderActionReceiver extends BroadcastReceiver {
         }
         AppContainer container = QuickNotesApp.container(context);
         container.reminderNotifier().dismiss(reminderId);
+
+        String action = intent.getAction();
+        String osmId = intent.getStringExtra(EXTRA_OSM_ID);
+        if (ACTION_NEARBY_DONE.equals(action)
+                || (ACTION_NEARBY_SKIP.equals(action) && osmId != null)) {
+            boolean done = ACTION_NEARBY_DONE.equals(action);
+            PendingResult result = goAsync();
+            container.executors().io().execute(() -> {
+                try {
+                    if (done) {
+                        container.reminderRepository().markNearbyDone(reminderId);
+                    } else {
+                        container.nearbyWatcher().skip(reminderId, osmId);
+                    }
+                } finally {
+                    result.finish();
+                }
+            });
+            return;
+        }
 
         long snoozeMillis;
         if (ACTION_SNOOZE_SHORT.equals(intent.getAction())) {

@@ -65,6 +65,12 @@
             android:name=".reminders.ReminderActionReceiver"
             android:exported="false" />
 
+        <!-- Brings the places nearby reminders watch up to date; see NearbyWatcher. -->
+        <service
+            android:name=".reminders.NearbyRefreshJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <receiver
             android:name=".reminders.ReminderRestoreReceiver"
             android:exported="false">

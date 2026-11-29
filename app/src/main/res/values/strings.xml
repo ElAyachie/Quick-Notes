@@ -145,6 +145,21 @@
     <string name="not_now">Not now</string>
     <string name="open_settings">Open settings</string>
 
+    <!-- Nearby reminders: near any place of chosen kinds, while out -->
+    <string name="set_nearby_reminder">Remind me near a kind of place</string>
+    <string name="nearby_kinds_title">Remind me near any…</string>
+    <string name="nearby_kinds_none">Choose at least one kind of place.</string>
+    <string name="nearby_reminder_set">You\'ll be reminded near any %1$s while you\'re out.</string>
+    <string name="near_any_kinds">Near any %1$s</string>
+    <string name="kinds_or">%1$s or %2$s</string>
+    <string name="nearby_notification_named">%1$s (%2$s) · %3$s away</string>
+    <string name="nearby_notification_unnamed">%1$s · %2$s away</string>
+    <string name="nearby_not_this_one">Not this one</string>
+    <!-- OpenStreetMap's licence needs the credit where its places are shown. -->
+    <string name="nearby_osm_credit">© OpenStreetMap</string>
+    <string name="mark_done">Mark done</string>
+    <string name="nearby_background_location_message">Quick Notes uses your location to remind you of this note when you come near a place of the kinds you choose, even when the app is closed or not in use.\n\nOn the next screen, choose \"%1$s\".</string>
+
     <!-- Settings -->
     <string name="settings">Settings</string>
     <string name="theme">Theme</string>
@@ -164,7 +179,7 @@
     <string name="speak">Speak</string>
     <string name="quick_add_listening">What should I remind you of?</string>
     <string name="voice_unavailable">Voice input isn\'t available on this device. You can type instead.</string>
-    <string name="quick_add_examples">For example: \u201cRemind me to buy milk when I get to Walgreens\u201d, \u201cRemind me tomorrow at 9am to call the dentist\u201d, \u201cEvery Monday at 7pm take out the trash\u201d.</string>
+    <string name="quick_add_examples">For example: \u201cRemind me to buy milk when I get to Walgreens\u201d, \u201cRemind me tomorrow at 9am to call the dentist\u201d, \u201cEvery Monday at 7pm take out the trash\u201d, \u201cRemind me to get a gift for Sara when I\'m near a gift shop\u201d.</string>
     <string name="quick_add_read">Continue</string>
     <string name="quick_add_note_only">A note, with no reminder</string>
     <string name="quick_add_save_note">Save note</string>
@@ -184,4 +199,5 @@
     <string name="quick_add_pick_on_map">Pick on map</string>
     <string name="quick_add_change_place">Change place</string>
     <string name="quick_add_untitled">Reminder</string>
+    <string name="quick_add_change_kinds">Change places</string>
 </resources>
