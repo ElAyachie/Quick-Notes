@@ -2,11 +2,13 @@ package com.myapp.quicknotes.places;
 
 import androidx.annotation.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -51,6 +53,19 @@ public final class PlaceKinds {
         kind("shop=dry_cleaning", "dry cleaner", "dry cleaning", "cleaners");
         kind("shop=laundry", "laundromat", "launderette");
         kind("shop=car_repair", "garage", "mechanic", "car repair");
+        // Kept as the words a place of an unlisted kind gets anyway ("shop=gift" is a "gift shop"),
+        // so they are listed for nearby reminders and carry other names.
+        kind("shop=gift", "gift shop", "gift store");
+        kind("shop=toys", "toy shop", "toy store");
+        kind("shop=furniture", "furniture shop", "furniture store");
+        kind("shop=garden_centre", "garden centre", "garden center");
+        kind("shop=sports", "sports shop", "sporting goods store", "sports store");
+        kind("shop=stationery", "stationery shop", "stationery store", "stationer");
+        kind("shop=jewelry", "jewellery shop", "jewelry store", "jeweler", "jeweller");
+        kind("shop=confectionery", "sweet shop", "candy store", "candy shop");
+        kind("shop=wine", "wine shop", "wine store");
+        kind("shop=variety_store", "variety store", "dollar store", "pound shop");
+        kind("shop=optician", "optician", "optometrist", "eyeglasses store");
         kind("amenity=school", "school");
         kind("amenity=kindergarten", "kindergarten", "preschool", "nursery school");
         kind("amenity=childcare", "daycare", "nursery");
@@ -103,7 +118,87 @@ public final class PlaceKinds {
         kind("aeroway=aerodrome", "airport");
     }
 
+    // The kinds a nearby reminder can wait for, in the order they are offered: places one goes
+    // to for something, not schools, parks or landmarks.
+    private static final List<String> ERRAND_KINDS = Collections.unmodifiableList(Arrays.asList(
+            "pharmacy", "supermarket", "grocery store", "convenience store", "bakery", "butcher",
+            "department store", "mall", "gift shop", "toy shop", "florist", "bookshop",
+            "clothes shop", "shoe shop", "jewellery shop", "electronics shop", "phone shop",
+            "hardware store", "garden centre", "furniture shop", "pet shop", "sports shop",
+            "stationery shop", "variety store", "sweet shop", "liquor store", "wine shop",
+            "optician", "dry cleaner", "laundromat", "post office", "bank", "cash machine",
+            "gas station", "charging station", "car wash", "garage", "library", "café"));
+
     private PlaceKinds() {
+    }
+
+    public static List<String> errandKinds() {
+        return ERRAND_KINDS;
+    }
+
+    // The OpenStreetMap tags ("amenity=pharmacy", "shop=chemist") of the places of a kind.
+    public static List<String> tagsFor(String kind) {
+        List<String> tags = new ArrayList<>();
+        for (Map.Entry<String, String> entry : KINDS.entrySet()) {
+            if (entry.getValue().equals(kind)) {
+                tags.add(entry.getKey());
+            }
+        }
+        Collections.sort(tags);
+        return tags;
+    }
+
+    // The kind a nearby reminder can wait for that these words name: the kind itself or another
+    // name for it, singular or plural ("pharmacies", "drugstores"). Null when they name none. A
+    // kind's own name wins over another kind's other name for it: a supermarket is also called a
+    // grocery store, but "grocery store" is the kind of that name.
+    @Nullable
+    public static String errandKindNamed(String words) {
+        String said = words.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        if (said.isEmpty()) {
+            return null;
+        }
+        List<String> forms = singulars(said);
+        for (String candidate : forms) {
+            if (ERRAND_KINDS.contains(candidate)) {
+                return candidate;
+            }
+        }
+        for (String candidate : forms) {
+            for (String kind : ERRAND_KINDS) {
+                if (namesOf(kind).contains(candidate)) {
+                    return kind;
+                }
+            }
+        }
+        return null;
+    }
+
+    // A kind's own words and its other names.
+    public static List<String> namesOf(String kind) {
+        List<String> names = new ArrayList<>();
+        names.add(kind);
+        names.addAll(wordsFor(kind));
+        if (kind.equals("café")) {
+            names.add("cafe");
+        }
+        return names;
+    }
+
+    // The words as said, and as they would be in the singular.
+    private static List<String> singulars(String said) {
+        List<String> forms = new ArrayList<>();
+        forms.add(said);
+        if (said.endsWith("ies")) {
+            forms.add(said.substring(0, said.length() - 3) + "y");
+        }
+        if (said.endsWith("es")) {
+            forms.add(said.substring(0, said.length() - 2));
+        }
+        if (said.endsWith("s")) {
+            forms.add(said.substring(0, said.length() - 1));
+        }
+        return forms;
     }
 
     // Words in street names that say only that it is a street. "Street" would otherwise find

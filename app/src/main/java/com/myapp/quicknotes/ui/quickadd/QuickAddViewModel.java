@@ -29,6 +29,7 @@ import com.myapp.quicknotes.reminders.ReminderScheduler;
 
 import java.time.ZoneId;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -56,14 +57,23 @@ public class QuickAddViewModel extends AndroidViewModel {
         // show on the map (home, work) because it isn't saved.
         public final boolean placeNotFound;
         public final boolean personal;
+        // For a nearby reminder, the kinds of place: as said, or as changed since.
+        public final List<String> kinds;
 
         State(@Nullable Command command, @Nullable PlaceSuggestion place, boolean locating,
               boolean placeNotFound, boolean personal) {
+            this(command, place, locating, placeNotFound, personal,
+                    command != null ? command.kinds : Collections.emptyList());
+        }
+
+        State(@Nullable Command command, @Nullable PlaceSuggestion place, boolean locating,
+              boolean placeNotFound, boolean personal, List<String> kinds) {
             this.command = command;
             this.place = place;
             this.locating = locating;
             this.placeNotFound = placeNotFound;
             this.personal = personal;
+            this.kinds = kinds;
         }
     }
 
@@ -165,6 +175,26 @@ public class QuickAddViewModel extends AndroidViewModel {
         if (current == generation) {
             state.setValue(new State(command, null, false, true, personal));
         }
+    }
+
+    // The user picked other kinds of place for the nearby reminder.
+    public void setKinds(List<String> kinds) {
+        State current = state.getValue();
+        if (current != null && current.command != null) {
+            state.setValue(new State(current.command, null, false, false, false, kinds));
+        }
+    }
+
+    public void setNearbyReminder(String text, Runnable onDone) {
+        State current = state.getValue();
+        if (current == null || current.kinds.isEmpty()) {
+            return;
+        }
+        List<String> kinds = current.kinds;
+        saveNote(text, noteId -> {
+            reminders.addNearbyReminder(noteId, kinds);
+            onDone.run();
+        });
     }
 
     // Stores the request as a note and reports its id.

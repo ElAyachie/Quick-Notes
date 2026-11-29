@@ -40,6 +40,53 @@ public class AppDatabaseTest {
     }
 
     @Test
+    public void lookingATileUpAgainReplacesItsPlaces() {
+        KindPlaceDao kindPlaces = database.kindPlaceDao();
+        List<String> tile = Arrays.asList("846,-1422");
+        List<String> pharmacy = Arrays.asList("pharmacy");
+        kindPlaces.saveLookups(Arrays.asList(new KindLookup("846,-1422", "pharmacy", 1000)),
+                Arrays.asList(place("n1", "pharmacy"), place("n2", "pharmacy")));
+        kindPlaces.saveLookups(Arrays.asList(new KindLookup("846,-1422", "gift shop", 1000)),
+                Arrays.asList(place("n3", "gift shop")));
+        assertEquals(2, kindPlaces.getPlaces(tile, pharmacy).size());
+
+        kindPlaces.saveLookups(Arrays.asList(new KindLookup("846,-1422", "pharmacy", 2000)),
+                Arrays.asList(place("n2", "pharmacy")));
+
+        assertEquals(1, kindPlaces.getPlaces(tile, pharmacy).size());
+        assertEquals(1, kindPlaces.getPlaces(tile, Arrays.asList("gift shop")).size());
+        assertEquals(2000, kindPlaces.getLookups(tile, pharmacy, 0).get(0).getLookedUpAt());
+        // Too old to count as looked up.
+        assertTrue(kindPlaces.getLookups(tile, pharmacy, 3000).isEmpty());
+        // Kinds no reminder wants go, with their places.
+        kindPlaces.deleteLookupsExcept(Arrays.asList("gift shop"), 0);
+        assertTrue(kindPlaces.getPlaces(tile, pharmacy).isEmpty());
+        assertEquals(1, kindPlaces.getPlacesByOsmId(Arrays.asList("n3")).size());
+    }
+
+    @Test
+    public void deletingANearbyReminderDeletesWhatItDidNearPlaces() {
+        long noteId = notes.insert(Note.blank(Folder.DEFAULT_ID).edited("Gift", "", Folder.DEFAULT_ID));
+        long reminderId = reminders.insert(Reminder.nearAny(noteId, Arrays.asList("gift shop")));
+        reminders.insert(Reminder.atPlace(noteId, 42.35, -71.08, 200, "Gym", Repeat.NONE));
+        assertEquals(1, reminders.getWaitingNearby().size());
+        assertEquals(1, reminders.countWaitingLocation());
+        KindPlaceDao kindPlaces = database.kindPlaceDao();
+        kindPlaces.insertAlerts(Arrays.asList(NearbyAlert.alerted(reminderId, "n1", 10),
+                NearbyAlert.skipped(reminderId, "n2", 20)));
+        assertEquals(2, kindPlaces.getAlerts(Arrays.asList(reminderId)).size());
+
+        reminders.deleteById(reminderId);
+
+        assertTrue(kindPlaces.getAlerts(Arrays.asList(reminderId)).isEmpty());
+        assertTrue(reminders.getWaitingNearby().isEmpty());
+    }
+
+    private static KindPlace place(String osmId, String kind) {
+        return new KindPlace(0, "846,-1422", kind, osmId, osmId, 42.34, -71.08, null);
+    }
+
+    @Test
     public void recentPlacesAreNamedPlacesOncePerSpotNewestFirst() {
         long noteId = notes.insert(Note.blank(Folder.DEFAULT_ID).edited("Errands", "", Folder.DEFAULT_ID));
         reminders.insert(Reminder.atPlace(noteId, 42.35, -71.08, 200, "Gym", Repeat.NONE));

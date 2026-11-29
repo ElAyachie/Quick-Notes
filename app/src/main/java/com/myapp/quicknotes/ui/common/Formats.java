@@ -7,6 +7,8 @@ import com.myapp.quicknotes.R;
 import java.text.DateFormat;
 import java.text.DecimalFormat;
 import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 
 // Dates and times as shown to the user, following the device's locale.
 public final class Formats {
@@ -33,5 +35,23 @@ public final class Formats {
         }
         return context.getString(R.string.distance_kilometers,
                 new DecimalFormat("0.#").format(meters / 1000));
+    }
+
+    // "gift shop" → "Gift shop".
+    public static String capitalized(String text) {
+        if (text.isEmpty()) {
+            return text;
+        }
+        return text.substring(0, 1).toUpperCase(Locale.getDefault()) + text.substring(1);
+    }
+
+    // Kinds of place as a list in words: "pharmacy", "pharmacy or supermarket",
+    // "gift shop, department store or mall".
+    public static String kinds(Context context, List<String> kinds) {
+        if (kinds.size() <= 1) {
+            return kinds.isEmpty() ? "" : kinds.get(0);
+        }
+        String allButLast = String.join(", ", kinds.subList(0, kinds.size() - 1));
+        return context.getString(R.string.kinds_or, allButLast, kinds.get(kinds.size() - 1));
     }
 }

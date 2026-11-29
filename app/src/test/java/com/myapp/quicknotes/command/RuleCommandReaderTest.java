@@ -13,6 +13,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.Arrays;
 
 public class RuleCommandReaderTest {
     private static final ZoneId ZONE = ZoneId.of("America/New_York");
@@ -210,6 +211,48 @@ public class RuleCommandReaderTest {
         Command plain = read("buy eggs");
         assertEquals(Command.Kind.NOTE, plain.kind);
         assertEquals("Buy eggs", plain.text);
+    }
+
+    // Any place of a kind.
+
+    private static void assertNearby(Command command, String text, String... kinds) {
+        assertEquals(command.toString(), Command.Kind.NEARBY, command.kind);
+        assertEquals(command.toString(), Arrays.asList(kinds), command.kinds);
+        assertEquals(command.toString(), text, command.text);
+    }
+
+    @Test
+    public void aKindOfPlaceSaidAsAnyOfThemIsANearbyReminder() {
+        assertNearby(read("Remind me to get a gift for Sara when I'm near a gift shop"),
+                "Get a gift for Sara", "gift shop");
+        assertNearby(read("remind me to pick up my prescription when I pass a pharmacy"),
+                "Pick up my prescription", "pharmacy");
+        assertNearby(read("When I'm near any supermarket or bakery remind me to buy bread"),
+                "Buy bread", "supermarket", "bakery");
+        assertNearby(read("Remind me to buy milk when I get to a grocery store, a supermarket "
+                + "or a convenience store"), "Buy milk", "grocery store", "supermarket",
+                "convenience store");
+        assertNearby(read("buy stamps near a post office"), "Buy stamps", "post office");
+        assertNearby(read("Set me a location reminder near drugstores to grab medicine"),
+                "Grab medicine", "pharmacy");
+        assertNearby(read("whenever I pass an ATM remind me to get cash"), "Get cash",
+                "cash machine");
+    }
+
+    @Test
+    public void oneParticularPlaceIsStillALocationReminder() {
+        assertPlace(read("remind me to buy stamps when I'm near the post office"), "post office",
+                PlaceTrigger.ARRIVING, "Buy stamps");
+        assertPlace(read("Remind me to buy milk when I get to Walgreens"), "Walgreens",
+                PlaceTrigger.ARRIVING, "Buy milk");
+        // Not a kind of place one goes on an errand to.
+        assertPlace(read("remind me to pick up Sam when I get to a school"), "a school",
+                PlaceTrigger.ARRIVING, "Pick up Sam");
+        // Leaving any shop at all means nothing.
+        assertEquals(Command.Kind.LOCATION,
+                read("remind me to call mom when I leave a pharmacy").kind);
+        // A kind with no "a", "any" or plural is a word of the note.
+        assertEquals(Command.Kind.TIME, read("remind me to buy a gift at the mall").kind);
     }
 
     @Test

@@ -21,12 +21,23 @@ import com.myapp.quicknotes.reminders.LocationAccess;
 // (as a field), because that is the only time result callbacks can be registered.
 public class LocationPermissionRequest {
     private final Fragment fragment;
+    @StringRes
+    private final int backgroundMessage;
     private final Runnable onGranted;
     private final ActivityResultLauncher<String[]> preciseLocation;
     private final ActivityResultLauncher<String> backgroundLocation;
 
+    // For a reminder at a place the user picks.
     public LocationPermissionRequest(Fragment fragment, Runnable onGranted) {
+        this(fragment, R.string.background_location_message, onGranted);
+    }
+
+    // `backgroundMessage` says what location is used for; it is given the wording of the
+    // "all the time" option.
+    public LocationPermissionRequest(Fragment fragment, @StringRes int backgroundMessage,
+                                     Runnable onGranted) {
         this.fragment = fragment;
+        this.backgroundMessage = backgroundMessage;
         this.onGranted = onGranted;
         preciseLocation = fragment.registerForActivityResult(
                 new ActivityResultContracts.RequestMultiplePermissions(), result -> {
@@ -67,8 +78,7 @@ public class LocationPermissionRequest {
         }
         new MaterialAlertDialogBuilder(context())
                 .setTitle(R.string.background_location_title)
-                .setMessage(fragment.getString(R.string.background_location_message,
-                        allTheTimeLabel()))
+                .setMessage(fragment.getString(backgroundMessage, allTheTimeLabel()))
                 .setPositiveButton(R.string.continue_label, (dialog, which) ->
                         backgroundLocation.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
                 .setNegativeButton(R.string.not_now, null)

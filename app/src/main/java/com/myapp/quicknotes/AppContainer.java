@@ -11,10 +11,12 @@ import com.myapp.quicknotes.data.NoteRepository;
 import com.myapp.quicknotes.data.ReminderRepository;
 import com.myapp.quicknotes.data.SavedPlaceRepository;
 import com.myapp.quicknotes.places.GooglePlacesClient;
+import com.myapp.quicknotes.places.KindPlacesRepository;
 import com.myapp.quicknotes.places.NearbyPlacesRepository;
 import com.myapp.quicknotes.places.OverpassClient;
 import com.myapp.quicknotes.places.PhotonClient;
 import com.myapp.quicknotes.places.PlaceSearchRepository;
+import com.myapp.quicknotes.reminders.NearbyWatcher;
 import com.myapp.quicknotes.reminders.ReminderNotifier;
 import com.myapp.quicknotes.reminders.ReminderScheduler;
 import com.myapp.quicknotes.search.CrashGuardedEmbedder;
@@ -33,6 +35,7 @@ public class AppContainer {
     private final NearbyPlacesRepository nearbyPlacesRepository;
     private final SavedPlaceRepository savedPlaceRepository;
     private final PlaceSearchRepository placeSearchRepository;
+    private final NearbyWatcher nearbyWatcher;
 
     AppContainer(Context appContext) {
         AppDatabase database = AppDatabase.create(appContext);
@@ -46,11 +49,15 @@ public class AppContainer {
                 executors);
         noteRepository = new NoteRepository(database.noteDao(), database.reminderDao(),
                 reminderScheduler, searchRepository, executors);
+        OverpassClient overpass = new OverpassClient();
         nearbyPlacesRepository = new NearbyPlacesRepository(
-                database.placeDao(), database.reminderDao(), new OverpassClient(), executors);
+                database.placeDao(), database.reminderDao(), overpass, executors);
+        nearbyWatcher = new NearbyWatcher(appContext, database.reminderDao(), database.noteDao(),
+                database.kindPlaceDao(), database.savedPlaceDao(),
+                new KindPlacesRepository(database.kindPlaceDao(), overpass), reminderNotifier);
         reminderRepository = new ReminderRepository(
                 database.reminderDao(), database.noteDao(), reminderScheduler, reminderNotifier,
-                nearbyPlacesRepository, executors);
+                nearbyPlacesRepository, nearbyWatcher, executors);
         savedPlaceRepository = new SavedPlaceRepository(database.savedPlaceDao(), executors);
         placeSearchRepository = new PlaceSearchRepository(
                 new GooglePlacesClient(appContext), new PhotonClient(), executors);
@@ -103,5 +110,9 @@ public class AppContainer {
 
     public PlaceSearchRepository placeSearchRepository() {
         return placeSearchRepository;
+    }
+
+    public NearbyWatcher nearbyWatcher() {
+        return nearbyWatcher;
     }
 }

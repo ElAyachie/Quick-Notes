@@ -50,6 +50,14 @@ public class RemindersViewModel extends AndroidViewModel {
         reminders.updateReminder(reminder.rescheduled(triggerAt, repeat, repeatDays));
     }
 
+    public void changeKinds(Reminder reminder, List<String> kinds) {
+        reminders.updateReminder(reminder.withKinds(kinds));
+    }
+
+    public void markNearbyDone(Reminder reminder) {
+        reminders.markNearbyDoneLater(reminder.getId());
+    }
+
     public void deleteReminder(Reminder reminder) {
         reminders.deleteReminder(reminder);
     }

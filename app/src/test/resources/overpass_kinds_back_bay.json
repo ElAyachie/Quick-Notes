@@ -1,0 +1,451 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-11-29T16:01:50Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 4454436307,
+  "lat": 42.3488862,
+  "lon": -71.0827823,
+  "tags": {
+    "addr:housenumber": "841",
+    "addr:street": "Boylston Street",
+    "amenity": "pharmacy",
+    "brand": "Walgreens",
+    "brand:wikidata": "Q1591889",
+    "check_date": "2026-04-26",
+    "healthcare": "pharmacy",
+    "name": "Walgreens",
+    "opening_hours": "24/7",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5164035621,
+  "lat": 42.3472337,
+  "lon": -71.0739851,
+  "tags": {
+    "brand": "CVS Pharmacy",
+    "brand:website": "https://www.cvs.com/",
+    "brand:wikidata": "Q2078880",
+    "name": "CVS Pharmacy",
+    "shop": "chemist",
+    "short_name": "CVS",
+    "website": "https://www.cvs.com/store-locator/boston-ma-pharmacies/285-columbus-ave-boston-ma-02116/storeid=8972"
+  }
+},
+{
+  "type": "node",
+  "id": 5197357023,
+  "lat": 42.3444946,
+  "lon": -71.0870887,
+  "tags": {
+    "amenity": "pharmacy",
+    "brand": "CVS Pharmacy",
+    "brand:website": "https://www.cvs.com/",
+    "brand:wikidata": "Q2078880",
+    "dispensing": "yes",
+    "healthcare": "pharmacy",
+    "level": "0",
+    "name": "CVS Pharmacy",
+    "short_name": "CVS",
+    "website": "https://www.cvs.com/store-locator/boston-ma-pharmacies/231-massachusetts-avenue-boston-ma-02115/storeid=1259"
+  }
+},
+{
+  "type": "node",
+  "id": 5284961909,
+  "lat": 42.3440411,
+  "lon": -71.0989704,
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "1340",
+    "addr:postcode": "02115",
+    "addr:state": "MA",
+    "addr:street": "Boylston Street",
+    "amenity": "pharmacy",
+    "drive_through": "no",
+    "healthcare": "pharmacy",
+    "name": "Fenway Health Pharmacy",
+    "operator": "Fenway Community Health Center"
+  }
+},
+{
+  "type": "node",
+  "id": 5284961913,
+  "lat": 42.3445019,
+  "lon": -71.0999096,
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "1341",
+    "addr:postcode": "02215",
+    "addr:state": "MA",
+    "addr:street": "Boylston Street",
+    "amenity": "pharmacy",
+    "brand": "CVS Pharmacy",
+    "brand:website": "https://www.cvs.com/",
+    "brand:wikidata": "Q2078880",
+    "check_date": "2023-05-16",
+    "dispensing": "yes",
+    "drive_through": "no",
+    "healthcare": "pharmacy",
+    "name": "CVS Pharmacy",
+    "short_name": "CVS",
+    "website": "https://www.cvs.com/store-locator/boston-ma-pharmacies/1341-boylston-st-boston-ma-02215/storeid=17655"
+  }
+},
+{
+  "type": "node",
+  "id": 6434513885,
+  "lat": 42.3490836,
+  "lon": -71.0834006,
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "272",
+    "addr:postcode": "02116",
+    "addr:state": "MA",
+    "addr:street": "Newbury Street",
+    "addr:unit": "Suite 1",
+    "name": "The Fairy Shop",
+    "phone": "+1-617-262-2520",
+    "shop": "gift",
+    "website": "http://www.newbury-st.com/Boston/b3992/The_Fairy_Shop"
+  }
+},
+{
+  "type": "node",
+  "id": 7483491318,
+  "lat": 42.3481831,
+  "lon": -71.0870822,
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "348",
+    "addr:postcode": "02115",
+    "addr:state": "MA",
+    "addr:street": "Newbury Street",
+    "check_date:opening_hours": "2024-06-02",
+    "contact:instagram": "newburycomicsnewburyst",
+    "name": "Newbury Comics",
+    "opening_hours": "Su 11:00-19:00; Mo-Sa 11:00-20:00",
+    "phone": "+1-617-236-4930",
+    "shop": "gift",
+    "website": "https://www.newburycomics.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 7501883772,
+  "lat": 42.3495739,
+  "lon": -71.0818910,
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "240",
+    "addr:postcode": "02116",
+    "addr:state": "MA",
+    "addr:street": "Newbury Street",
+    "air_conditioning": "yes",
+    "brand": "CVS Pharmacy",
+    "brand:website": "https://www.cvs.com/",
+    "brand:wikidata": "Q2078880",
+    "level": "0;-1",
+    "name": "CVS Pharmacy",
+    "opening_hours:covid19": "restricted",
+    "operator": "CVS Health, Inc.",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "phone": "+1-617-236-4007",
+    "shop": "chemist",
+    "short_name": "CVS",
+    "website": "https://www.cvs.com/store-locator/boston-ma-pharmacies/240-newbury-street-boston-ma-02116/storeid=1206",
+    "wheelchair": "limited"
+  }
+},
+{
+  "type": "node",
+  "id": 7747602050,
+  "lat": 42.3450649,
+  "lon": -71.0640084,
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "341",
+    "addr:postcode": "02118",
+    "addr:state": "MA",
+    "addr:street": "Harrison Avenue",
+    "brand": "CVS Pharmacy",
+    "brand:website": "https://www.cvs.com/",
+    "brand:wikidata": "Q2078880",
+    "name": "CVS Pharmacy",
+    "phone": "+1-617-556-3922",
+    "ref": "Store #11082",
+    "shop": "chemist",
+    "short_name": "CVS",
+    "website": "https://www.cvs.com/store-locator/boston-ma-pharmacies/341-harrison-ave-boston-ma-02118/storeid=11082"
+  }
+},
+{
+  "type": "node",
+  "id": 7748212152,
+  "lat": 42.3443214,
+  "lon": -71.0865915,
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "231",
+    "addr:postcode": "02115",
+    "addr:state": "MA",
+    "addr:street": "Massachusetts Avenue",
+    "brand": "CVS Pharmacy",
+    "brand:website": "https://www.cvs.com/",
+    "brand:wikidata": "Q2078880",
+    "check_date": "2025-03-27",
+    "check_date:opening_hours": "2025-03-27",
+    "name": "CVS Pharmacy",
+    "opening_hours": "Mo-Fr 09:00-20:00; Sa 09:00-19:00; Su 11:00-19:00",
+    "phone": "+1-617-266-6775",
+    "shop": "chemist",
+    "short_name": "CVS",
+    "website": "https://www.cvs.com/store-locator/boston-ma-pharmacies/231-massachusetts-avenue-boston-ma-02115/storeid=1259"
+  }
+},
+{
+  "type": "node",
+  "id": 7768655530,
+  "lat": 42.3485586,
+  "lon": -71.0729594,
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "21-23",
+    "addr:postcode": "02116",
+    "addr:state": "MA",
+    "addr:street": "Stanhope Street",
+    "branch": "Community Pharmacy",
+    "brand": "Walgreens",
+    "brand:wikidata": "Q1591889",
+    "check_date": "2026-03-21",
+    "name": "Walgreens",
+    "opening_hours": "Mo-Fr 08:00-18:00",
+    "operator": "Walgreen Co.",
+    "phone": "+1-617-375-7969",
+    "shop": "chemist",
+    "website": "https://www.walgreens.com/locator/walgreens-21-23+stanhope+st-boston-ma-02116/id=15307"
+  }
+},
+{
+  "type": "node",
+  "id": 7774760033,
+  "lat": 42.3470200,
+  "lon": -71.0803785,
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "800",
+    "addr:postcode": "02199",
+    "addr:state": "MA",
+    "addr:street": "Boylston Street",
+    "brand": "CVS Pharmacy",
+    "brand:website": "https://www.cvs.com/",
+    "brand:wikidata": "Q2078880",
+    "name": "CVS Pharmacy",
+    "opening_hours": "Mo-Su 07:00-22:00",
+    "phone": "+1-617-880-1497",
+    "ref": "Store #11200",
+    "shop": "chemist",
+    "short_name": "CVS",
+    "website": "https://www.cvs.com/store-locator/boston-ma-pharmacies/800-boylston-street-boston-ma-02199/storeid=11200"
+  }
+},
+{
+  "type": "node",
+  "id": 7777144262,
+  "lat": 42.3469820,
+  "lon": -71.0833714,
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "800",
+    "addr:postcode": "02199",
+    "addr:state": "MA",
+    "addr:street": "Boylston Street",
+    "addr:unit": "Suite 019",
+    "name": "Best of Boston",
+    "phone": "+1-617-859-0729",
+    "shop": "gift",
+    "website": "http://www.thecolorstores.com/massachusetts"
+  }
+},
+{
+  "type": "node",
+  "id": 7979068092,
+  "lat": 42.3436982,
+  "lon": -71.0740189,
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "23",
+    "addr:postcode": "02116",
+    "addr:state": "MA",
+    "addr:street": "Dartmouth Street",
+    "email": "maisondemer@gmail.com",
+    "level": "0",
+    "name": "Maison de Mer",
+    "phone": "+1-617-803-2192",
+    "shop": "gift"
+  }
+},
+{
+  "type": "node",
+  "id": 10022176317,
+  "lat": 42.3484454,
+  "lon": -71.0871863,
+  "tags": {
+    "name": "Anime Zakka",
+    "opening_hours": "Su-Fr 11:00-19:00; Sa 11:00-20:00",
+    "shop": "gift"
+  }
+},
+{
+  "type": "node",
+  "id": 12291481546,
+  "lat": 42.3182445,
+  "lon": -71.0509004,
+  "tags": {
+    "addr:city": "Dorchester",
+    "addr:country": "US",
+    "addr:housenumber": "45",
+    "addr:postcode": "02125",
+    "addr:state": "MA",
+    "addr:street": "William T. Morrissey Boulevard",
+    "amenity": "pharmacy",
+    "brand": "Star Market",
+    "brand:wikidata": "Q7600795",
+    "healthcare": "pharmacy",
+    "name": "Star Market Pharmacy",
+    "phone": "+1 617-265-7911",
+    "website": "https://local.pharmacy.starmarket.com/ma/dorchester/45-morrissey-blvd.html"
+  }
+},
+{
+  "type": "node",
+  "id": 13878663278,
+  "lat": 42.3108754,
+  "lon": -71.0578438,
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "1167",
+    "addr:postcode": "02125",
+    "addr:state": "MA",
+    "addr:street": "Dorchester Avenue",
+    "addr:unit": "A",
+    "amenity": "pharmacy",
+    "healthcare": "pharmacy",
+    "name": "Saigon Pharmacy",
+    "opening_hours": "Mo-Fr 09:00-19:00; Sa 09:00-18:00"
+  }
+},
+{
+  "type": "way",
+  "id": 29616925,
+  "center": {
+    "lat": 42.3087995,
+    "lon": -71.0818197
+  },
+  "tags": {
+    "addr:city": "Dorchester",
+    "addr:housenumber": "468",
+    "addr:postcode": "02121",
+    "addr:state": "MA",
+    "addr:street": "Blue Hill Avenue",
+    "amenity": "pharmacy",
+    "brand": "CVS Pharmacy",
+    "brand:website": "https://www.cvs.com/",
+    "brand:wikidata": "Q2078880",
+    "building": "retail",
+    "healthcare": "pharmacy",
+    "name": "CVS Pharmacy",
+    "opening_hours": "Mo-Su 07:00-23:00",
+    "short_name": "CVS",
+    "website": "https://www.cvs.com/store-locator/dorchester-ma-pharmacies/468-blue-hill-ave-dorchester-ma-02121/storeid=2592"
+  }
+},
+{
+  "type": "way",
+  "id": 29622684,
+  "center": {
+    "lat": 42.3174022,
+    "lon": -71.0973729
+  },
+  "tags": {
+    "addr:city": "Boston",
+    "addr:housenumber": "1890",
+    "addr:postcode": "02119",
+    "addr:state": "MA",
+    "addr:street": "Columbus Avenue",
+    "brand": "Walgreens",
+    "brand:wikidata": "Q1591889",
+    "building": "yes",
+    "dispensing": "yes",
+    "drive_through": "no",
+    "name": "Walgreens",
+    "opening_hours": "Mo-Su 08:00-23:00",
+    "post_office": "post_partner",
+    "post_office:brand": "FedEx OnSite",
+    "post_office:website": "https://local.fedex.com/en-us/ma/roxbury/ccrbf",
+    "shop": "chemist"
+  }
+},
+{
+  "type": "way",
+  "id": 29943602,
+  "center": {
+    "lat": 42.3131645,
+    "lon": -71.0565230
+  },
+  "tags": {
+    "addr:city": "Dorchester",
+    "addr:country": "US",
+    "addr:housenumber": "1100",
+    "addr:postcode": "02125",
+    "addr:state": "MA",
+    "addr:street": "Dorchester Avenue",
+    "brand": "Walgreens",
+    "brand:wikidata": "Q1591889",
+    "building": "retail",
+    "building:levels": "1",
+    "check_date": "2025-07-08",
+    "name": "Walgreens",
+    "opening_hours": "Mo-Sa 08:00-21:00; Su 09:00-19:00",
+    "operator": "Walgreens",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "post_office": "post_partner",
+    "post_office:brand": "FedEx OnSite",
+    "post_office:service_provider": "FedEx",
+    "post_office:website": "https://local.fedex.com/en-us/ma/dorchester/btvlw",
+    "roof:levels": "1",
+    "roof:shape": "flat",
+    "shop": "chemist",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 813710205,
+  "center": {
+    "lat": 42.3455171,
+    "lon": -71.0984113
+  },
+  "tags": {
+    "building": "yes",
+    "name": "Red Sox Team Store",
+    "shop": "gift",
+    "wikidata": "Q213959",
+    "wikipedia": "en:Boston Red Sox"
+  }
+}
+
+  ]
+}

@@ -10,6 +10,7 @@ lifecycle = "2.11.0"
 material = "1.14.0"
 mediapipe = "0.10.35"
 navigation = "2.10.2"
+openingHours = "2.1.1"
 playServicesLocation = "21.4.0"
 playServicesMaps = "20.0.0"
 preference = "1.2.1"
@@ -35,6 +36,7 @@ androidx-room-runtime = { group = "androidx.room", name = "room-runtime", versio
 androidx-viewpager2 = { group = "androidx.viewpager2", name = "viewpager2", version.ref = "viewpager2" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 mediapipe-tasks-text = { group = "com.google.mediapipe", name = "tasks-text", version.ref = "mediapipe" }
+opening-hours-evaluator = { group = "io.leonard", name = "opening-hours-evaluator", version.ref = "openingHours" }
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 play-services-maps = { group = "com.google.android.gms", name = "play-services-maps", version.ref = "playServicesMaps" }
 

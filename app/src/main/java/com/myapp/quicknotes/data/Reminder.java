@@ -10,7 +10,11 @@ import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
 import java.time.ZoneId;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 // A reminder points at a note instead of copying its text, so the notification always shows the
 // note as it is when the reminder fires. Deleting the note deletes its reminders.
@@ -18,6 +22,10 @@ import java.util.Objects;
 // A TIME reminder has a trigger time and no place; a LOCATION reminder has a place (latitude,
 // longitude, radius, optional name) and no trigger time, and says whether it fires on arriving
 // at the place or on leaving it.
+//
+// A NEARBY reminder has neither: it names kinds of place ("pharmacy", "gift shop") and fires near
+// any place of those kinds while the user is out (see reminders.NearbyWatcher). It doesn't use
+// itself up when it fires, since the user may well drive past; it waits until marked done.
 //
 // A reminder repeating on chosen days of the week (Repeat.DAYS_OF_WEEK) also stores which days.
 //
@@ -65,12 +73,20 @@ public class Reminder {
     @ColumnInfo(name = "fired_at")
     @Nullable
     private final Long firedAt;
+    // For a NEARBY reminder, the kinds of place it fires near (PlaceKinds' words), separated by
+    // KIND_SEPARATOR; null for other reminders.
+    @ColumnInfo(name = "place_kinds")
+    @Nullable
+    private final String placeKinds;
+
+    private static final String KIND_SEPARATOR = "|";
 
     public Reminder(long id, long noteId, @NonNull ReminderType type, @Nullable Long triggerAt,
                     @Nullable Double latitude, @Nullable Double longitude,
                     @Nullable Float radiusMeters, @Nullable String placeName,
                     @NonNull PlaceTrigger placeTrigger, @NonNull Repeat repeat, int repeatDays,
-                    @Nullable Long firstTriggerAt, @Nullable Long firedAt) {
+                    @Nullable Long firstTriggerAt, @Nullable Long firedAt,
+                    @Nullable String placeKinds) {
         this.id = id;
         this.noteId = noteId;
         this.type = type;
@@ -84,6 +100,7 @@ public class Reminder {
         this.repeatDays = repeatDays;
         this.firstTriggerAt = firstTriggerAt;
         this.firedAt = firedAt;
+        this.placeKinds = placeKinds;
     }
 
     // repeat is NONE or one of the fixed intervals (DAILY, WEEKLY, MONTHLY, YEARLY).
@@ -97,7 +114,7 @@ public class Reminder {
     public static Reminder atTime(long noteId, long triggerAt, @NonNull Repeat repeat,
                                   int repeatDays) {
         return new Reminder(0, noteId, ReminderType.TIME, triggerAt, null, null, null, null,
-                PlaceTrigger.ARRIVING, repeat, repeatDays, triggerAt, null);
+                PlaceTrigger.ARRIVING, repeat, repeatDays, triggerAt, null, null);
     }
 
     // Fires on arriving at the place. repeat is NONE or EVERY_ARRIVAL.
@@ -115,19 +132,26 @@ public class Reminder {
                                    float radiusMeters, @Nullable String placeName,
                                    @NonNull PlaceTrigger placeTrigger, @NonNull Repeat repeat) {
         return new Reminder(0, noteId, ReminderType.LOCATION, null, latitude, longitude,
-                radiusMeters, placeName, placeTrigger, repeat, DaysOfWeek.NONE, null, null);
+                radiusMeters, placeName, placeTrigger, repeat, DaysOfWeek.NONE, null, null, null);
+    }
+
+    // Fires near any place of these kinds; there must be at least one.
+    @Ignore
+    public static Reminder nearAny(long noteId, @NonNull List<String> kinds) {
+        return new Reminder(0, noteId, ReminderType.NEARBY, null, null, null, null, null,
+                PlaceTrigger.ARRIVING, Repeat.NONE, DaysOfWeek.NONE, null, null, joinKinds(kinds));
     }
 
     public Reminder withId(long id) {
         return new Reminder(id, noteId, type, triggerAt, latitude, longitude, radiusMeters,
-                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt);
+                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt, placeKinds);
     }
 
     // This reminder moved to another time. The series of a repeating reminder starts over from
     // the new time.
     public Reminder rescheduled(long triggerAt, @NonNull Repeat repeat, int repeatDays) {
         return new Reminder(id, noteId, type, triggerAt, latitude, longitude, radiusMeters,
-                placeName, placeTrigger, repeat, repeatDays, triggerAt, firedAt);
+                placeName, placeTrigger, repeat, repeatDays, triggerAt, firedAt, placeKinds);
     }
 
     // This reminder moved to another place, or changed between arriving and leaving.
@@ -135,7 +159,14 @@ public class Reminder {
                           @Nullable String placeName, @NonNull PlaceTrigger placeTrigger,
                           @NonNull Repeat repeat) {
         return new Reminder(id, noteId, type, triggerAt, latitude, longitude, radiusMeters,
-                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt);
+                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt, placeKinds);
+    }
+
+    // A NEARBY reminder that fires near other kinds of place.
+    public Reminder withKinds(@NonNull List<String> kinds) {
+        return new Reminder(id, noteId, type, triggerAt, latitude, longitude, radiusMeters,
+                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt,
+                joinKinds(kinds));
     }
 
     // The occurrence that follows this one, not yet stored; null when this reminder doesn't
@@ -155,7 +186,7 @@ public class Reminder {
                     : repeat.nextAfter(first, previous, now, zone);
         }
         return new Reminder(0, noteId, type, nextTriggerAt, latitude, longitude, radiusMeters,
-                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, null);
+                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, null, placeKinds);
     }
 
     public long getId() {
@@ -234,6 +265,28 @@ public class Reminder {
         return firedAt != null;
     }
 
+    // As stored; see getKinds.
+    @Nullable
+    public String getPlaceKinds() {
+        return placeKinds;
+    }
+
+    // The kinds of place a NEARBY reminder fires near; empty for other reminders.
+    @NonNull
+    public List<String> getKinds() {
+        if (placeKinds == null || placeKinds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return Arrays.asList(placeKinds.split(Pattern.quote(KIND_SEPARATOR)));
+    }
+
+    private static String joinKinds(List<String> kinds) {
+        if (kinds.isEmpty()) {
+            throw new IllegalArgumentException("A nearby reminder needs a kind of place");
+        }
+        return String.join(KIND_SEPARATOR, kinds);
+    }
+
     // For a LOCATION reminder, the key its place's surroundings are stored under (PlaceLookup).
     @NonNull
     public String placeKey() {
@@ -261,12 +314,13 @@ public class Reminder {
                 && Objects.equals(radiusMeters, other.radiusMeters)
                 && Objects.equals(placeName, other.placeName)
                 && Objects.equals(firstTriggerAt, other.firstTriggerAt)
-                && Objects.equals(firedAt, other.firedAt);
+                && Objects.equals(firedAt, other.firedAt)
+                && Objects.equals(placeKinds, other.placeKinds);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(id, noteId, type, triggerAt, latitude, longitude, radiusMeters,
-                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt);
+                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt, placeKinds);
     }
 }

@@ -23,8 +23,8 @@ android {
         applicationId "com.myapp.QuickNotes1"
         minSdk 26
         targetSdk 36
-        versionCode 59
-        versionName "3.2.1"
+        versionCode 60
+        versionName "3.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         // The Google Maps key for the place picker. Without it the map shows no tiles.
@@ -96,6 +96,8 @@ dependencies {
     implementation libs.androidx.viewpager2
     implementation libs.material
     implementation libs.mediapipe.tasks.text
+    // Whether a shop is open, from the opening hours OpenStreetMap records for it.
+    implementation libs.opening.hours.evaluator
     implementation libs.play.services.location
     implementation libs.play.services.maps
 

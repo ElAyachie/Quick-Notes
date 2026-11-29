@@ -30,9 +30,13 @@ public final class ReminderText {
     // When or where the reminder fires and whether it repeats, e.g. "Oct 5, 2026 4:55 PM",
     // "Oct 5, 2026 4:55 PM · Every week", "Oct 5, 2026 4:55 PM · Mon, Wed, Fri",
     // "Within 200 m of Home · Every visit" or, for one that fires on leaving,
-    // "More than 200 m from Work".
+    // "More than 200 m from Work"; for a nearby reminder, "Near any pharmacy or supermarket".
     public static String trigger(Context context, Reminder reminder) {
         String trigger;
+        if (reminder.getType() == ReminderType.NEARBY) {
+            return context.getString(R.string.near_any_kinds,
+                    Formats.kinds(context, reminder.getKinds()));
+        }
         if (reminder.getType() == ReminderType.TIME) {
             trigger = Formats.dateTime(Objects.requireNonNull(reminder.getTriggerAt()));
         } else {

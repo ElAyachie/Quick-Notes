@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData;
 
 import com.myapp.quicknotes.AppExecutors;
 import com.myapp.quicknotes.places.NearbyPlacesRepository;
+import com.myapp.quicknotes.reminders.NearbyWatcher;
 import com.myapp.quicknotes.reminders.ReminderNotifier;
 import com.myapp.quicknotes.reminders.ReminderScheduler;
 
@@ -19,16 +20,18 @@ public class ReminderRepository {
     private final ReminderScheduler scheduler;
     private final ReminderNotifier notifier;
     private final NearbyPlacesRepository nearbyPlaces;
+    private final NearbyWatcher nearbyWatcher;
     private final AppExecutors executors;
 
     public ReminderRepository(ReminderDao reminderDao, NoteDao noteDao, ReminderScheduler scheduler,
                               ReminderNotifier notifier, NearbyPlacesRepository nearbyPlaces,
-                              AppExecutors executors) {
+                              NearbyWatcher nearbyWatcher, AppExecutors executors) {
         this.reminderDao = reminderDao;
         this.noteDao = noteDao;
         this.scheduler = scheduler;
         this.notifier = notifier;
         this.nearbyPlaces = nearbyPlaces;
+        this.nearbyWatcher = nearbyWatcher;
         this.executors = executors;
     }
 
@@ -58,10 +61,25 @@ public class ReminderRepository {
                 repeat));
     }
 
+    // Fires near any place of these kinds while the user is out, until marked done.
+    public void addNearbyReminder(long noteId, List<String> kinds) {
+        add(Reminder.nearAny(noteId, kinds));
+    }
+
     private void add(Reminder reminder) {
-        executors.io().execute(() ->
-                scheduler.schedule(reminder.withId(reminderDao.insert(reminder))));
+        executors.io().execute(() -> {
+            scheduler.schedule(reminder.withId(reminderDao.insert(reminder)));
+            refreshNearbyIfNeeded(reminder);
+        });
         nearbyPlaces.lookUpAround(reminder);
+    }
+
+    // Nearby reminders are watched all together, from the places their kinds have around the
+    // user, so any change to one brings the watched places up to date.
+    private void refreshNearbyIfNeeded(Reminder changed) {
+        if (changed.getType() == ReminderType.NEARBY) {
+            nearbyWatcher.requestRefresh(null, false);
+        }
     }
 
     // Reports null when the reminder no longer exists.
@@ -78,6 +96,7 @@ public class ReminderRepository {
         executors.io().execute(() -> {
             reminderDao.update(updated);
             scheduler.schedule(updated);
+            refreshNearbyIfNeeded(updated);
         });
         nearbyPlaces.lookUpAround(updated);
     }
@@ -88,7 +107,24 @@ public class ReminderRepository {
         executors.io().execute(() -> {
             scheduler.cancel(reminder);
             reminderDao.deleteById(reminder.getId());
+            refreshNearbyIfNeeded(reminder);
         });
+    }
+
+    // As below, from the main thread.
+    public void markNearbyDoneLater(long reminderId) {
+        executors.io().execute(() -> markNearbyDone(reminderId));
+    }
+
+    // A nearby reminder's "Done": it stops waiting and moves to history.
+    @WorkerThread
+    public void markNearbyDone(long reminderId) {
+        Reminder reminder = reminderDao.getById(reminderId);
+        if (reminder == null || reminder.hasFired()) {
+            return;
+        }
+        reminderDao.markFired(reminderId, System.currentTimeMillis());
+        refreshNearbyIfNeeded(reminder);
     }
 
     // Shows the notification for a reminder that has come due, moves the reminder to history
@@ -96,7 +132,9 @@ public class ReminderRepository {
     @WorkerThread
     public void fire(long reminderId) {
         Reminder reminder = reminderDao.getById(reminderId);
-        if (reminder == null || reminder.hasFired()) {
+        // A nearby reminder goes off through NearbyWatcher and isn't used up doing so.
+        if (reminder == null || reminder.hasFired()
+                || reminder.getType() == ReminderType.NEARBY) {
             return;
         }
         Note note = noteDao.getById(reminder.getNoteId());
@@ -135,5 +173,6 @@ public class ReminderRepository {
         for (Reminder reminder : reminderDao.getUpcoming()) {
             scheduler.schedule(reminder);
         }
+        nearbyWatcher.requestRefresh(null, false);
     }
 }

@@ -43,9 +43,7 @@ public class ReminderAdapter
         ReminderWithNote item = getItem(position);
         holder.binding.noteTitle.setText(item.getNoteTitle());
         Context context = holder.itemView.getContext();
-        holder.binding.reminderIcon.setImageResource(
-                item.getReminder().getType() == ReminderType.LOCATION
-                        ? R.drawable.ic_place : R.drawable.ic_schedule);
+        holder.binding.reminderIcon.setImageResource(icon(item.getReminder().getType()));
         holder.binding.reminderTrigger.setText(ReminderText.trigger(context, item.getReminder()));
         // Only history entries say when they fired.
         Long firedAt = item.getReminder().getFiredAt();
@@ -61,6 +59,17 @@ public class ReminderAdapter
             onLongClick.accept(item);
             return true;
         });
+    }
+
+    private static int icon(ReminderType type) {
+        switch (type) {
+            case LOCATION:
+                return R.drawable.ic_place;
+            case NEARBY:
+                return R.drawable.ic_store;
+            default:
+                return R.drawable.ic_schedule;
+        }
     }
 
     static class ReminderViewHolder extends RecyclerView.ViewHolder {
