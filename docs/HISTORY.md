@@ -290,6 +290,15 @@ of travel only, and opening hours from the start.
   driven in the app. The owner chose to test 3.3 themselves. GitHub Actions was down, so the
   signed release depends on the `v3.3` tag's workflow running once it is back.
 
+### 2026-12-04: AI-Context snapshot sync removed
+
+- The owner now works with one Claude subscription and dropped the Google Drive handoff
+  between several AI tools. Removed the `sync-context.yml` workflow (which packed the code
+  into Drive `AI-Context/Quick-Notes/` on every push to `master`), its scripts in
+  `.github/ai-context/`, `.ai-context.json`, `repomix.config.json`, the `.ai-context-out/`
+  ignore line and the "Multi-agent handoff and code snapshots" section of `CLAUDE.md`.
+  The app and the release workflow are unchanged.
+
 ## Decisions and their reasons
 
 | Decision | Reason |
