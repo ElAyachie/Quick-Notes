@@ -110,3 +110,10 @@ signing happens in `.github/workflows/release.yml` from repository secrets.
 - **Verify in the running app**, not only with tests: build, install on an emulator, and drive the affected screens in light and dark theme.
 - Comments say what the code is for or why it is the way it is, in plain words. Match the surrounding style.
 - When a piece of work is finished, add a dated entry to `docs/HISTORY.md` so the next session starts from the same picture.
+
+## Multi-agent handoff and code snapshots
+
+- Work handed between agents (planner, executor, async worker) follows the owner's handoff protocol (`handoff-protocol.md`, kept privately in the owner's Drive). Read it before running a brief.
+- One agent per area: only one agent changes a given module at a time. Async-worker issues must not overlap the executor's current branch. One task per PR.
+- Exact checks for any agent, from a clean checkout: `gradlew lintDebug` (lint), `gradlew testDebugUnitTest` (JVM tests), `gradlew assembleDebug` (build); device tests `gradlew connectedDebugAndroidTest` need a phone or emulator.
+- Snapshots: on every push to `master`, `.github/workflows/sync-context.yml` packs the bundles in `.ai-context.json` into Drive `AI-Context/Quick-Notes/Quick-Notes-<bundle>.txt` (one subfolder per repo). `/sync-snapshot` (runs ai-context-kit's `scripts/sync-snapshot.sh`) writes `AI-Context/Quick-Notes/Quick-Notes-wip.txt` from your working tree. Files in `.github/ai-context/` are copies from ai-context-kit: change them there and re-run its `onboard-repo.sh`. A new top-level folder may need adding to a bundle in `.ai-context.json`, or the run warns that files are in no bundle.
