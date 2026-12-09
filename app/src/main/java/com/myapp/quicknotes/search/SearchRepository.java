@@ -57,6 +57,9 @@ public class SearchRepository {
     // wrong ones along; at 0.30 one wrong note comes along but more queries find nothing. Results
     // are ranked, so a wrong note at the bottom costs less than a right one missing.
     static final float MIN_SIMILARITY = 0.25f;
+    // Passage-to-passage similarity is slightly stricter than query-to-passage so only genuinely
+    // related notes appear in the editor's "Related notes" strip.
+    static final float RELATED_MIN_SIMILARITY = 0.32f;
     static final int MAX_RESULTS = 50;
     // How much of a note's start to show when no passage explains the match.
     private static final int SNIPPET_CHARS = 200;
@@ -111,6 +114,50 @@ public class SearchRepository {
                 indexNow(note);
             }
             indexing.postValue(false);
+        });
+    }
+
+    // A note related by meaning to the one currently open in the editor.
+    public static final class RelatedNote {
+        public final long noteId;
+        public final long folderId;
+        public final String title;
+        public final String folderName;
+
+        public RelatedNote(long noteId, long folderId, String title, String folderName) {
+            this.noteId = noteId;
+            this.folderId = folderId;
+            this.title = title;
+            this.folderName = folderName;
+        }
+    }
+
+    // Finds notes whose stored passage embeddings are close to this note's embeddings. Uses only
+    // vectors already stored on disk — no model inference and no network calls.
+    public void findRelatedNotes(long noteId, int limit, Consumer<List<RelatedNote>> onResults) {
+        executors.search().execute(() -> {
+            List<SemanticRanker.Match> matches = SemanticRanker.rankRelated(
+                    noteId, loadPassages(), RELATED_MIN_SIMILARITY, limit);
+            List<RelatedNote> related = new ArrayList<>();
+            if (!matches.isEmpty()) {
+                List<Long> ids = new ArrayList<>(matches.size());
+                for (SemanticRanker.Match match : matches) {
+                    ids.add(match.noteId);
+                }
+                Map<Long, NoteWithFolder> byId = new HashMap<>();
+                for (NoteWithFolder item : dao.getNotesWithFolder(ids)) {
+                    byId.put(item.getNote().getId(), item);
+                }
+                for (long id : ids) {
+                    NoteWithFolder item = byId.get(id);
+                    if (item != null) {
+                        Note note = item.getNote();
+                        related.add(new RelatedNote(note.getId(), note.getFolderId(),
+                                note.getTitle(), item.getFolderName()));
+                    }
+                }
+            }
+            executors.runOnMain(() -> onResults.accept(related));
         });
     }
 

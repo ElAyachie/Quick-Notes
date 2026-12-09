@@ -4,7 +4,9 @@ import android.os.Bundle;
 
 import androidx.preference.ListPreference;
 import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.SwitchPreferenceCompat;
 
+import com.myapp.quicknotes.QuickNotesApp;
 import com.myapp.quicknotes.R;
 
 public class SettingsFragment extends PreferenceFragmentCompat {
@@ -17,6 +19,34 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 ThemeSettings.apply((String) newValue);
                 return true;
             });
+        }
+        SwitchPreferenceCompat pauseNearby = findPreference(AppSettings.KEY_NEARBY_PAUSED_TODAY);
+        if (pauseNearby != null) {
+            pauseNearby.setChecked(AppSettings.isNearbyPaused(
+                    requireContext(), System.currentTimeMillis()));
+            pauseNearby.setOnPreferenceChangeListener((preference, newValue) -> {
+                AppSettings.setNearbyPausedForToday(requireContext(), Boolean.TRUE.equals(newValue));
+                return true;
+            });
+        }
+        ListPreference nearbyRadius = findPreference(AppSettings.KEY_NEARBY_ALERT_RADIUS);
+        if (nearbyRadius != null) {
+            nearbyRadius.setOnPreferenceChangeListener((preference, newValue) -> {
+                // Re-register watched nearby circles with the newly chosen radius.
+                requireView().post(() -> QuickNotesApp.container(requireContext())
+                        .nearbyWatcher().requestRefresh(null, false));
+                return true;
+            });
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        SwitchPreferenceCompat pauseNearby = findPreference(AppSettings.KEY_NEARBY_PAUSED_TODAY);
+        if (pauseNearby != null) {
+            pauseNearby.setChecked(AppSettings.isNearbyPaused(
+                    requireContext(), System.currentTimeMillis()));
         }
     }
 }

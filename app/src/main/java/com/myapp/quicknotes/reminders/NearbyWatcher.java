@@ -33,6 +33,7 @@ import com.myapp.quicknotes.data.ReminderDao;
 import com.myapp.quicknotes.data.SavedPlaceDao;
 import com.myapp.quicknotes.places.KindPlacesRepository;
 import com.myapp.quicknotes.places.Tiles;
+import com.myapp.quicknotes.ui.settings.AppSettings;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -170,13 +171,14 @@ public class NearbyWatcher {
         int room = Math.min(MAX_PLACES, GEOFENCE_LIMIT - reminderDao.countWaitingLocation());
         List<KindPlace> nearest = NearbyPolicy.placesToWatch(waiting,
                 places.placesIn(tiles, kinds), history, here, Math.max(room, 0));
-        watch(nearest, here);
+        float placeRadius = AppSettings.nearbyAlertRadiusMeters(context);
+        watch(nearest, here, placeRadius);
         if (checkInside && here.isMoving()) {
             // A place already this close was never entered as far as Play services knows, so
             // it is checked now rather than missed.
             List<String> beside = new ArrayList<>();
             for (KindPlace place : nearest) {
-                if (here.distanceTo(place) <= PLACE_RADIUS_METERS) {
+                if (here.distanceTo(place) <= placeRadius) {
                     beside.add(place.getOsmId());
                 }
             }
@@ -197,7 +199,8 @@ public class NearbyWatcher {
         long now = System.currentTimeMillis();
         List<NearbyPolicy.Alert> alerts = NearbyPolicy.choose(waiting,
                 places.placesByOsmId(osmIds), kindPlaceDao.getAlerts(idsOf(waiting)), here,
-                savedPlaceDao.getAll(), LocalDateTime.now(), now);
+                savedPlaceDao.getAll(), LocalDateTime.now(), now,
+                AppSettings.nearbyQuietMillis(context), AppSettings.isNearbyPaused(context, now));
         List<NearbyAlert> shown = new ArrayList<>();
         for (NearbyPolicy.Alert alert : alerts) {
             Note note = noteDao.getById(alert.reminder.getNoteId());
@@ -224,7 +227,7 @@ public class NearbyWatcher {
     // reaching most of the way to the farthest of them, so the user leaves it, and gets new
     // places, before running out of watched ones.
     @SuppressLint("MissingPermission")
-    private void watch(List<KindPlace> nearest, NearbyPolicy.Fix here) {
+    private void watch(List<KindPlace> nearest, NearbyPolicy.Fix here, float placeRadius) {
         unwatchAll();
         float area = MAX_AREA_METERS;
         if (!nearest.isEmpty()) {
@@ -247,7 +250,7 @@ public class NearbyWatcher {
             request.addGeofence(new Geofence.Builder()
                     .setRequestId(id)
                     .setCircularRegion(place.getLatitude(), place.getLongitude(),
-                            PLACE_RADIUS_METERS)
+                            placeRadius)
                     .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
                     .setExpirationDuration(Geofence.NEVER_EXPIRE)
                     .build());

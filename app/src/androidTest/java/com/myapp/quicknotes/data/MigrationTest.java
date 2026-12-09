@@ -255,6 +255,26 @@ public class MigrationTest {
         assertEquals(1, kindPlaces.getAlerts(Collections.singletonList(nearbyId)).size());
     }
 
+    @Test
+    public void version9SavedPlacesMigrateMuteNearby() throws Exception {
+        SQLiteDatabase v9 = createDatabaseAtVersion(9);
+        v9.execSQL("INSERT INTO folders (id, name) VALUES (1, 'Unclassified')");
+        v9.execSQL("INSERT INTO saved_places (id, name, latitude, longitude) "
+                + "VALUES (1, ' Home ', 42.35, -71.08)");
+        v9.execSQL("INSERT INTO saved_places (id, name, latitude, longitude) "
+                + "VALUES (2, 'Work', 42.36, -71.06)");
+        v9.close();
+
+        AppDatabase database = openMigrated();
+        java.util.List<SavedPlace> places = database.savedPlaceDao().getAll();
+        assertEquals(2, places.size());
+        assertTrue(places.get(0).isMuteNearby());
+        assertFalse(places.get(1).isMuteNearby());
+
+        database.savedPlaceDao().update(places.get(1).withMuteNearby(true));
+        assertTrue(database.savedPlaceDao().getAll().get(1).isMuteNearby());
+    }
+
     // Opening the database runs the migrations. Room then compares the resulting tables with the
     // current entities and throws if they differ.
     private AppDatabase openMigrated() {
@@ -262,7 +282,8 @@ public class MigrationTest {
                 .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3,
                         AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5,
                         AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7,
-                        AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9)
+                        AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9,
+                        AppDatabase.MIGRATION_9_10)
                 .build();
         return migrated;
     }

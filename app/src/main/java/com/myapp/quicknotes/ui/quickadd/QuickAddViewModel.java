@@ -26,6 +26,7 @@ import com.myapp.quicknotes.places.PlaceSuggestion;
 import com.myapp.quicknotes.places.SearchArea;
 import com.myapp.quicknotes.reminders.ReminderNotifier;
 import com.myapp.quicknotes.reminders.ReminderScheduler;
+import com.myapp.quicknotes.ui.settings.AppSettings;
 
 import java.time.ZoneId;
 import java.util.Arrays;
@@ -37,8 +38,6 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 public class QuickAddViewModel extends AndroidViewModel {
-    // A new location reminder covers this much, as one set on the map does unless changed.
-    private static final float RADIUS_METERS = 200;
     private static final int RECENT_PLACES = 20;
     // Places only the user can say where they are (as said, without "the" or "my"). Searching
     // for "home" finds someone else's.
@@ -221,7 +220,8 @@ public class QuickAddViewModel extends AndroidViewModel {
         PlaceSuggestion place = current.place;
         saveNote(text, noteId -> {
             reminders.addLocationReminder(noteId, place.getLatitude(), place.getLongitude(),
-                    RADIUS_METERS, place.getName(), command.placeTrigger, command.repeat);
+                    AppSettings.defaultGeofenceRadiusMeters(getApplication()), place.getName(),
+                    command.placeTrigger, command.repeat);
             onDone.run();
         });
     }

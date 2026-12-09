@@ -30,6 +30,22 @@ public interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE fired_at IS NULL")
     List<Reminder> getUpcoming();
 
+    @Query("SELECT reminders.*, notes.title AS note_title FROM reminders "
+            + "INNER JOIN notes ON notes.id = reminders.note_id "
+            + "WHERE reminders.fired_at IS NULL "
+            + "ORDER BY reminders.trigger_at IS NULL, reminders.trigger_at, reminders.id")
+    List<ReminderWithNote> getUpcomingWithNotes();
+
+    @Query("SELECT * FROM reminders WHERE note_id = :noteId AND fired_at IS NULL "
+            + "ORDER BY trigger_at IS NULL, trigger_at, id")
+    LiveData<List<Reminder>> observeUpcomingForNote(long noteId);
+
+    @Query("SELECT reminders.* FROM reminders "
+            + "INNER JOIN notes ON notes.id = reminders.note_id "
+            + "WHERE notes.folder_id = :folderId AND reminders.fired_at IS NULL "
+            + "ORDER BY reminders.trigger_at IS NULL, reminders.trigger_at, reminders.id")
+    LiveData<List<Reminder>> observeUpcomingInFolder(long folderId);
+
     @Query("SELECT * FROM reminders WHERE fired_at IS NULL AND type = 'NEARBY' ORDER BY id")
     List<Reminder> getWaitingNearby();
 

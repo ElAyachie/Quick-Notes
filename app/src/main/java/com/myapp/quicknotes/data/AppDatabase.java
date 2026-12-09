@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
         entities = {Folder.class, Note.class, Reminder.class, NoteChunk.class, NoteFts.class,
                 PlaceLookup.class, NearbyPlace.class, SavedPlace.class, KindLookup.class,
                 KindPlace.class, NearbyAlert.class},
-        version = 9)
+        version = 10)
 public abstract class AppDatabase extends RoomDatabase {
     private static final String FILE_NAME = "quicknotes.db";
 
@@ -35,7 +35,7 @@ public abstract class AppDatabase extends RoomDatabase {
         return Room.databaseBuilder(context, AppDatabase.class, FILE_NAME)
                 .addCallback(SEED_DEFAULT_FOLDER)
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                        MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                        MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                 .build();
     }
 
@@ -198,6 +198,18 @@ public abstract class AppDatabase extends RoomDatabase {
                     + "ON UPDATE NO ACTION ON DELETE CASCADE )");
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_nearby_alerts_reminder_id` "
                     + "ON `nearby_alerts` (`reminder_id`)");
+        }
+    };
+
+    // Version 10 lets any saved place act as a quiet zone that mutes nearby errand alerts while
+    // the user is there. Existing places named Home start muted so prior behaviour is preserved.
+    public static final Migration MIGRATION_9_10 = new Migration(9, 10) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE saved_places "
+                    + "ADD COLUMN mute_nearby INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("UPDATE saved_places SET mute_nearby = 1 "
+                    + "WHERE LOWER(TRIM(name)) = 'home'");
         }
     };
 

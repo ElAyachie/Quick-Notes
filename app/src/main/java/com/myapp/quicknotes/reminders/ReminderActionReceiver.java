@@ -7,8 +7,7 @@ import android.content.Intent;
 
 import com.myapp.quicknotes.AppContainer;
 import com.myapp.quicknotes.QuickNotesApp;
-
-import java.util.concurrent.TimeUnit;
+import com.myapp.quicknotes.ui.settings.AppSettings;
 
 // Runs when a button on a reminder's notification is pressed. Every button puts the notification
 // away; the snooze buttons also set a new reminder for the same note a little later. A nearby
@@ -24,10 +23,6 @@ public class ReminderActionReceiver extends BroadcastReceiver {
     private static final String EXTRA_REMINDER_ID = "reminderId";
     private static final String EXTRA_NOTE_ID = "noteId";
     private static final String EXTRA_OSM_ID = "osmId";
-
-    // The button labels (snooze_short, snooze_long in strings.xml) state these lengths.
-    private static final long SHORT_SNOOZE_MILLIS = TimeUnit.MINUTES.toMillis(10);
-    private static final long LONG_SNOOZE_MILLIS = TimeUnit.HOURS.toMillis(1);
 
     static PendingIntent done(Context context, long reminderId, long noteId) {
         return button(context, ACTION_DONE, reminderId, noteId);
@@ -98,9 +93,9 @@ public class ReminderActionReceiver extends BroadcastReceiver {
 
         long snoozeMillis;
         if (ACTION_SNOOZE_SHORT.equals(intent.getAction())) {
-            snoozeMillis = SHORT_SNOOZE_MILLIS;
+            snoozeMillis = AppSettings.shortSnoozeMillis(context);
         } else if (ACTION_SNOOZE_LONG.equals(intent.getAction())) {
-            snoozeMillis = LONG_SNOOZE_MILLIS;
+            snoozeMillis = AppSettings.longSnoozeMillis(context);
         } else {
             return;
         }

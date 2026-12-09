@@ -93,10 +93,8 @@
     <string name="delete_reminder_message">The note \"%1$s\" is kept.</string>
     <string name="reminder_channel_name">Note reminders</string>
     <string name="reminder_notification_title">Reminder: %1$s</string>
-    <!-- Notification buttons. The two snooze lengths are set in ReminderActionReceiver. -->
+    <!-- Notification buttons. The two snooze lengths are configured in AppSettings. -->
     <string name="reminder_done">Done</string>
-    <string name="snooze_short">In 10 min</string>
-    <string name="snooze_long">In 1 hour</string>
 
     <!-- Location reminders -->
     <string name="set_location_reminder">Set location reminder</string>
@@ -201,4 +199,124 @@
     <string name="quick_add_change_place">Change place</string>
     <string name="quick_add_untitled">Reminder</string>
     <string name="quick_add_change_kinds">Change places</string>
+
+    <!-- v3.4: active reminders on cards/editor, checklists, smart suggestions, related notes -->
+    <plurals name="note_reminder_badge_more">
+        <item quantity="one">%1$s (+%2$d more)</item>
+        <item quantity="other">%1$s (+%2$d more)</item>
+    </plurals>
+    <string name="toggle_checklist">Checklist view</string>
+    <string name="switch_to_text">Plain text view</string>
+    <string name="checklist_item_hint">List item</string>
+    <string name="add_checklist_item">Add item</string>
+    <string name="remove_checklist_item">Remove item</string>
+    <string name="checklist_all_done_prompt">All items checked off!</string>
+    <string name="mark_reminder_done">Mark reminder done</string>
+    <string name="nearby_reminder_completed">Nearby reminder marked done.</string>
+    <string name="suggest_time_reminder">Remind %1$s?</string>
+    <string name="suggest_time_reminder_repeating">Remind %1$s · %2$s?</string>
+    <string name="suggest_nearby_reminder">Remind near any %1$s?</string>
+    <string name="shared_place_pin">Pin shared place on map</string>
+    <string name="shared_place_pin_named">Pin %1$s on map</string>
+    <string name="related_notes">Related notes</string>
+
+    <!-- v3.4: Directions, Reminder Health Banner, Errands Near Me map, Quiet zones -->
+    <string name="nearby_directions">Directions</string>
+    <string name="reminder_health_fix">Fix</string>
+    <string name="reminder_health_notifications_off">Notifications are off, so your reminders won\'t appear.</string>
+    <string name="reminder_health_location_off">Location is turned off, so place and nearby reminders can\'t fire.</string>
+    <string name="reminder_health_location_permission">Background location is off, so place and nearby reminders can\'t fire while the app is closed.</string>
+    <string name="reminder_health_exact_alarms">Exact alarms are off, so time reminders may arrive late.</string>
+    <string name="pause_nearby_for_today">Pause nearby alerts for today</string>
+    <string name="nearby_paused_until_tomorrow">Nearby alerts paused until tomorrow</string>
+    <string name="mute_nearby_here">Mute nearby errands here</string>
+    <string name="allow_nearby_here">Allow nearby errands here</string>
+    <string name="nearby_muted_at_place">Nearby alerts muted near %1$s</string>
+    <string name="nearby_allowed_at_place">Nearby alerts allowed near %1$s</string>
+    <string name="errands_near_me">Errands near me</string>
+    <string name="errands_filter_all">All</string>
+    <string name="errands_filter_open">Open now</string>
+    <string name="errands_filter_pinned">Pinned</string>
+    <string name="errands_filter_nearby">Nearby</string>
+    <string name="errands_map_empty">No location or nearby reminders to show.</string>
+    <string name="status_open">Open</string>
+    <string name="status_closed">Closed</string>
+    <string name="close">Close</string>
+
+    <!-- v3.4: Expanded Settings -->
+    <string name="snooze_in_minutes">In %1$d min</string>
+    <plurals name="snooze_in_hours">
+        <item quantity="one">In %1$d hour</item>
+        <item quantity="other">In %1$d hours</item>
+    </plurals>
+    <string name="settings_category_appearance">Appearance</string>
+    <string name="settings_category_reminders">Reminders</string>
+    <string name="settings_category_nearby">Nearby errands</string>
+    <string name="settings_snooze_short">Short snooze</string>
+    <string name="settings_snooze_long">Long snooze</string>
+    <string name="settings_default_radius">Default place radius</string>
+    <string name="settings_nearby_quiet">Quiet window between alerts</string>
+    <string name="settings_nearby_radius">Nearby alert distance</string>
+    <string name="settings_pause_nearby_off">Nearby errand alerts are active</string>
+    <string name="settings_pause_nearby_on">Muted until tomorrow</string>
+    <string-array name="snooze_short_names">
+        <item>5 minutes</item>
+        <item>10 minutes</item>
+        <item>15 minutes</item>
+        <item>30 minutes</item>
+    </string-array>
+    <string-array name="snooze_short_values" translatable="false">
+        <item>5</item>
+        <item>10</item>
+        <item>15</item>
+        <item>30</item>
+    </string-array>
+    <string-array name="snooze_long_names">
+        <item>30 minutes</item>
+        <item>1 hour</item>
+        <item>2 hours</item>
+        <item>3 hours</item>
+    </string-array>
+    <string-array name="snooze_long_values" translatable="false">
+        <item>30</item>
+        <item>60</item>
+        <item>120</item>
+        <item>180</item>
+    </string-array>
+    <string-array name="geofence_radius_names">
+        <item>100 m</item>
+        <item>200 m</item>
+        <item>500 m</item>
+        <item>1 km</item>
+    </string-array>
+    <string-array name="geofence_radius_values" translatable="false">
+        <item>100</item>
+        <item>200</item>
+        <item>500</item>
+        <item>1000</item>
+    </string-array>
+    <string-array name="nearby_quiet_names">
+        <item>30 minutes</item>
+        <item>1 hour</item>
+        <item>2 hours</item>
+        <item>4 hours</item>
+    </string-array>
+    <string-array name="nearby_quiet_values" translatable="false">
+        <item>30</item>
+        <item>60</item>
+        <item>120</item>
+        <item>240</item>
+    </string-array>
+    <string-array name="nearby_radius_names">
+        <item>200 m</item>
+        <item>300 m</item>
+        <item>500 m</item>
+        <item>800 m</item>
+    </string-array>
+    <string-array name="nearby_radius_values" translatable="false">
+        <item>200</item>
+        <item>300</item>
+        <item>500</item>
+        <item>800</item>
+    </string-array>
 </resources>

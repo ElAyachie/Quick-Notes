@@ -33,9 +33,11 @@ public class AppContainer {
     private final ReminderRepository reminderRepository;
     private final SearchRepository searchRepository;
     private final NearbyPlacesRepository nearbyPlacesRepository;
+    private final KindPlacesRepository kindPlacesRepository;
     private final SavedPlaceRepository savedPlaceRepository;
     private final PlaceSearchRepository placeSearchRepository;
     private final NearbyWatcher nearbyWatcher;
+    private final com.myapp.quicknotes.data.KindPlaceDao kindPlaceDao;
 
     AppContainer(Context appContext) {
         AppDatabase database = AppDatabase.create(appContext);
@@ -44,9 +46,11 @@ public class AppContainer {
         OverpassClient overpass = new OverpassClient();
         nearbyPlacesRepository = new NearbyPlacesRepository(
                 database.placeDao(), database.reminderDao(), overpass, executors);
+        kindPlaceDao = database.kindPlaceDao();
+        kindPlacesRepository = new KindPlacesRepository(kindPlaceDao, overpass);
         nearbyWatcher = new NearbyWatcher(appContext, database.reminderDao(), database.noteDao(),
-                database.kindPlaceDao(), database.savedPlaceDao(),
-                new KindPlacesRepository(database.kindPlaceDao(), overpass), reminderNotifier);
+                kindPlaceDao, database.savedPlaceDao(),
+                kindPlacesRepository, reminderNotifier);
         folderRepository = new FolderRepository(
                 database.folderDao(), database.reminderDao(), reminderScheduler, nearbyWatcher,
                 executors);
@@ -103,6 +107,14 @@ public class AppContainer {
 
     public NearbyPlacesRepository nearbyPlacesRepository() {
         return nearbyPlacesRepository;
+    }
+
+    public KindPlacesRepository kindPlacesRepository() {
+        return kindPlacesRepository;
+    }
+
+    public com.myapp.quicknotes.data.KindPlaceDao kindPlaceDao() {
+        return kindPlaceDao;
     }
 
     public SavedPlaceRepository savedPlaceRepository() {

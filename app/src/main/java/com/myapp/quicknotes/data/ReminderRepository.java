@@ -43,6 +43,21 @@ public class ReminderRepository {
         return reminderDao.observeHistory();
     }
 
+    public LiveData<List<Reminder>> observeUpcomingForNote(long noteId) {
+        return reminderDao.observeUpcomingForNote(noteId);
+    }
+
+    public LiveData<List<Reminder>> observeUpcomingInFolder(long folderId) {
+        return reminderDao.observeUpcomingInFolder(folderId);
+    }
+
+    public void loadUpcomingWithNotes(Consumer<List<ReminderWithNote>> onLoaded) {
+        executors.io().execute(() -> {
+            List<ReminderWithNote> list = reminderDao.getUpcomingWithNotes();
+            executors.runOnMain(() -> onLoaded.accept(list));
+        });
+    }
+
     public void loadRecentPlaces(int limit, Consumer<List<RecentPlace>> onLoaded) {
         executors.io().execute(() -> {
             List<RecentPlace> places = reminderDao.getRecentPlaces(limit);

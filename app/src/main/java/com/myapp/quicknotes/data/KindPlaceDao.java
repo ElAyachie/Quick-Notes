@@ -20,6 +20,9 @@ public interface KindPlaceDao {
     @Query("SELECT * FROM kind_places WHERE tile IN (:tiles) AND kind IN (:kinds)")
     List<KindPlace> getPlaces(Collection<String> tiles, Collection<String> kinds);
 
+    @Query("SELECT * FROM kind_places WHERE kind IN (:kinds)")
+    List<KindPlace> getPlacesForKinds(Collection<String> kinds);
+
     @Query("SELECT * FROM kind_places WHERE osm_id IN (:osmIds)")
     List<KindPlace> getPlacesByOsmId(Collection<String> osmIds);
 

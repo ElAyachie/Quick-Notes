@@ -6,15 +6,16 @@ work is finished.
 
 ## Where things stand (2026-12-08)
 
-`master` holds everything through **3.3.1** (version code 61, database version 9), released as
-`v3.3.1` on GitHub Releases: notes in folders, time/repeating/weekday reminders with quick presets
-and snooze, arriving/leaving location reminders with Google Places + Photon search and saved places,
-Quick Add by voice or typing, on-device semantic + keyword + reminder search, and nearby reminders
-("remind near any kind of place while out").
+Branch `v3.4-features` builds **3.4** (version code 62, database version 10) on top of `3.3.1`:
+active reminders in the note editor and on note cards, interactive checklists with nearby reminder
+auto-complete, one-tap Directions on nearby alerts, Android Share Sheet (`ACTION_SEND` including
+Google Maps links), Reminder Health Banner, inline smart reminder suggestion pills, zero-cost
+Related notes in the editor, "Errands near me" map with open/closed status, flexible quiet zones
+(`saved_places.mute_nearby`), "Pause nearby alerts for today", reverse-geocoded dropped pins, and
+expanded reminder/nearby Settings.
 
-149 JVM tests and 38 device tests (database, migrations 1→9, search quality, reminder search) pass
-on `QuickNotes_Test`, and Nearby Reminders has been verified end-to-end on the emulator in light
-and dark theme.
+172 JVM tests and 39 device tests (database, migrations 1→10, search quality, reminder search) pass
+on `QuickNotes_Test`, and all new screens have been verified on the emulator in light and dark theme.
 
 ## What the app does today
 
@@ -323,6 +324,60 @@ succeeded on 2026-11-29), bumped to **3.3.1** (version code 61):
   geofences registered), live geofence notification firing with `Done` and `Not this one` (which
   recorded `skipped=1`), and immediate unwatching upon deleting the last nearby-reminder note.
 - Updated `README.md`, `CLAUDE.md` (DB version 9 and Nearby Reminders details) and this file.
+
+### 2026-12-08: v3.4 brainstorm features (branch `v3.4-features`)
+
+Implemented the v3.4 feature set plus Smart Suggestions, Related Notes, Errands Near Me map, and
+Nearby/Settings polish, bumping to **3.4** (version code 62, database version 10):
+
+- **Active reminders in the note editor and note cards:** Note cards in folder lists show a subtle
+  badge for active reminders (and format checklist items with `☐`/`☑` previews). The note editor
+  shows a compact chip bar of waiting reminders for that note, tappable to edit, mark done, or
+  delete.
+- **Interactive checklists (`Checklist`):** Stored as Markdown-style `- [ ]` / `- [x]` lines inside
+  note text so existing search and indexing continue to work unchanged. Toolbar icon toggles between
+  interactive checklist view (checkboxes, strike-through, auto-save on toggle, Enter for next item)
+  and plain text. Checking off the last item on a note with a waiting nearby reminder offers a
+  one-tap `"Mark reminder done"` snackbar.
+- **One-tap Directions on nearby alerts (`DirectionsIntent`):** Nearby notifications now include a
+  `Directions` button preferring `google.navigation:` with fallbacks to `geo:` and Google Maps web
+  directions.
+- **Android Share Sheet (`SharedTextParser`):** `MainActivity` accepts `ACTION_SEND` (`text/plain`)
+  from other apps. Shared Google Maps URLs (including `maps.app.goo.gl` redirects and `geo:` links)
+  extract coordinates and place name and show a one-tap `"Pin <place> on map"` chip in the editor
+  that pre-drops the pin in the place picker.
+- **Reminder Health Banner (`ReminderHealth`):** Shown on the Reminders Upcoming tab only when a
+  waiting reminder is blocked (notifications off, device location off, background location revoked,
+  or exact alarms off), with a one-tap `Fix` button opening the matching system settings screen.
+- **Smart reminder suggestion pills (`NoteReminderSuggestions`):** Debounced analysis of note title
+  and text using `SpokenTime` and `ErrandGuess` offers dismissible one-tap chips (e.g., *"Remind
+  tomorrow 9:00 AM?"*, *"Remind near any pharmacy?"*) without opening menus.
+- **Zero-cost Related notes (`SemanticRanker.rankRelated`):** Compares the open note's already
+  stored passage embeddings against other notes on the search thread (no model inference or network
+  calls) and shows up to 4 related note chips at the bottom of the editor.
+- **"Errands near me" map (`ErrandsMapFragment`, `ErrandPins`):** Opened from the Reminders toolbar
+  map icon. Plots waiting location reminders (with radius circles) and nearby-kind spots with
+  Open/Closed status from `OpeningHours`, filter chips (`All`, `Open now`, `Pinned`, `Nearby`), and
+  a tap detail card with `Directions`, `Open note`, and `Done`. Reads cached pins on the fast
+  database thread so markers appear immediately without waiting behind `NearbyRefreshJob`.
+- **Flexible quiet zones & Pause for today (DB v10):** Added `saved_places.mute_nearby`
+  (`MIGRATION_9_10`, automatically migrating existing `"Home"` places to muted) so any saved place
+  (Home, Work, School) can mute nearby errands via its long-press menu; muted chips display a muted
+  bell icon. Added a `"Pause nearby alerts for today"` switch (auto-resumes at next local midnight)
+  on Reminders and in Settings.
+- **Reverse-geocoded dropped pins (`ReverseGeocoder`):** Tapping a blank spot on the place picker
+  map fills in a short street/place name via Android's `Geocoder` with a Photon reverse fallback,
+  without overwriting user-typed names.
+- **Expanded Settings (`AppSettings`):** Added Appearance, Reminders (short/long snooze lengths,
+  default place radius), and Nearby errands (pause for today, quiet window between alerts, nearby
+  alert distance) preferences wired into `ReminderNotifier`, `ReminderActionReceiver`,
+  `PlacePickerViewModel`, `QuickAddViewModel`, and `NearbyWatcher`.
+- **Verified on `QuickNotes_Test`:** `lintDebug` (zero new warnings), 172 JVM unit tests, and 39
+  connected device tests (including `MigrationTest` 1→10) passed. Visually verified in light and
+  dark themes: Google Maps Share Sheet, note card badges, interactive checklists with auto-complete
+  snackbar, active reminder chips, smart suggestions, Related notes strip, Reminder Health Banner
+  priority progression, Pause switch, Errands Near Me map, muted saved-place chips, and expanded
+  Settings.
 
 ## Decisions and their reasons
 

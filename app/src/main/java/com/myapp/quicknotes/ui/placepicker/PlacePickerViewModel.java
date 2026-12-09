@@ -27,7 +27,9 @@ import com.myapp.quicknotes.data.SavedPlaceRepository;
 import com.myapp.quicknotes.places.OverpassParser;
 import com.myapp.quicknotes.places.PlaceSearchRepository;
 import com.myapp.quicknotes.places.PlaceSuggestion;
+import com.myapp.quicknotes.places.ReverseGeocoder;
 import com.myapp.quicknotes.places.SearchArea;
+import com.myapp.quicknotes.ui.settings.AppSettings;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,10 +42,12 @@ public class PlacePickerViewModel extends AndroidViewModel {
     // that reminder; without one it adds a new reminder to the note.
     private static final String ARG_NOTE_ID = "noteId";
     private static final String ARG_REMINDER_ID = "reminderId";
+    private static final String ARG_INITIAL_LAT = "initialLatitude";
+    private static final String ARG_INITIAL_LON = "initialLongitude";
+    private static final String ARG_INITIAL_PLACE_NAME = "initialPlaceName";
     private static final String STATE_PLACE = "place";
     private static final String STATE_RADIUS = "radiusMeters";
     private static final String STATE_PLACE_TRIGGER = "placeTrigger";
-    private static final float DEFAULT_RADIUS_METERS = 200;
     // Search waits for a pause in typing, and for enough letters to mean something.
     private static final long TYPING_PAUSE_MS = 300;
     private static final int MIN_QUERY_LENGTH = 2;
@@ -77,6 +81,7 @@ public class PlacePickerViewModel extends AndroidViewModel {
     private final ReminderRepository reminders;
     private final SavedPlaceRepository savedPlaces;
     private final PlaceSearchRepository placeSearch;
+    private final com.myapp.quicknotes.AppExecutors executors;
     private final SavedStateHandle state;
     // The reminder being changed, once loaded. Stays empty when adding a new one.
     private final MutableLiveData<Reminder> editedReminder = new MutableLiveData<>();
@@ -103,6 +108,7 @@ public class PlacePickerViewModel extends AndroidViewModel {
         this.reminders = container.reminderRepository();
         this.savedPlaces = container.savedPlaceRepository();
         this.placeSearch = container.placeSearchRepository();
+        this.executors = container.executors();
         this.state = state;
         saved = savedPlaces.observeAll();
         reminders.loadRecentPlaces(RECENT_PLACES, recent::setValue);
@@ -124,6 +130,13 @@ public class PlacePickerViewModel extends AndroidViewModel {
                 }
                 editedReminder.setValue(reminder);
             });
+        } else if (getPlace() == null && state.contains(ARG_INITIAL_LAT)
+                && state.contains(ARG_INITIAL_LON)) {
+            Double lat = state.get(ARG_INITIAL_LAT);
+            Double lon = state.get(ARG_INITIAL_LON);
+            if (lat != null && lon != null) {
+                setPlace(new LatLng(lat, lon));
+            }
         }
     }
 
@@ -142,6 +155,27 @@ public class PlacePickerViewModel extends AndroidViewModel {
         Bundle args = argsForNewReminder(reminder.getNoteId());
         args.putLong(ARG_REMINDER_ID, reminder.getId());
         return args;
+    }
+
+    public static Bundle argsForSharedPlace(long noteId, double latitude, double longitude,
+                                            @Nullable String placeName) {
+        Bundle args = argsForNewReminder(noteId);
+        args.putDouble(ARG_INITIAL_LAT, latitude);
+        args.putDouble(ARG_INITIAL_LON, longitude);
+        if (placeName != null) {
+            args.putString(ARG_INITIAL_PLACE_NAME, placeName);
+        }
+        return args;
+    }
+
+    @Nullable
+    public String getInitialPlaceName() {
+        return state.get(ARG_INITIAL_PLACE_NAME);
+    }
+
+    public void reverseGeocode(LatLng place, Consumer<String> onName) {
+        ReverseGeocoder.lookup(getApplication(), place.latitude, place.longitude,
+                executors, onName);
     }
 
     public boolean isEditing() {
@@ -164,7 +198,7 @@ public class PlacePickerViewModel extends AndroidViewModel {
 
     public float getRadiusMeters() {
         Float radius = state.get(STATE_RADIUS);
-        return radius != null ? radius : DEFAULT_RADIUS_METERS;
+        return radius != null ? radius : AppSettings.defaultGeofenceRadiusMeters(getApplication());
     }
 
     public void setRadiusMeters(float radiusMeters) {
@@ -258,6 +292,10 @@ public class PlacePickerViewModel extends AndroidViewModel {
 
     public void renamePlace(SavedPlace place, String newName) {
         savedPlaces.rename(place, newName);
+    }
+
+    public void setMuteNearby(SavedPlace place, boolean muteNearby) {
+        savedPlaces.setMuteNearby(place, muteNearby);
     }
 
     public void removePlace(SavedPlace place) {

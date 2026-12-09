@@ -38,6 +38,8 @@ public class NotesFragment extends Fragment {
             adapter.submitList(notes);
             binding.emptyState.setVisibility(notes.isEmpty() ? View.VISIBLE : View.GONE);
         });
+        viewModel.getRemindersByNote().observe(getViewLifecycleOwner(),
+                adapter::setRemindersByNote);
         binding.newNoteButton.setOnClickListener(button -> openEditor(0));
     }
 

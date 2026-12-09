@@ -86,6 +86,8 @@ public class PlacePickerFragment extends Fragment {
     // Where the user is, when known: search results are measured from here.
     @Nullable
     private LatLng userLocation;
+    // Bumped on each pin change so slow reverse-geocoding results for an earlier pin are ignored.
+    private int geocodeGeneration;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -129,6 +131,9 @@ public class PlacePickerFragment extends Fragment {
             binding.setReminderButton.setText(R.string.save_changes);
         }
         boolean firstTime = savedInstanceState == null;
+        if (firstTime && !viewModel.isEditing() && viewModel.getInitialPlaceName() != null) {
+            fillInName(viewModel.getInitialPlaceName());
+        }
         viewModel.getEditedReminder().observe(getViewLifecycleOwner(), reminder -> {
             // The text field and switch keep what the user entered across a rotation.
             if (firstTime) {
@@ -186,8 +191,15 @@ public class PlacePickerFragment extends Fragment {
             viewModel.setPlace(place);
             showPlace();
             keepCircleInView();
+            int generation = ++geocodeGeneration;
+            viewModel.reverseGeocode(place, name -> {
+                if (binding != null && generation == geocodeGeneration && name != null) {
+                    fillInName(name);
+                }
+            });
         });
         map.setOnPoiClickListener(poi -> {
+            geocodeGeneration++;
             viewModel.setPlace(poi.latLng);
             // Map labels can run over two lines.
             fillInName(poi.name.replace('\n', ' ').trim());
@@ -196,7 +208,12 @@ public class PlacePickerFragment extends Fragment {
         });
         showPlace();
         if (firstTime) {
-            showEditedPlaceOnMap();
+            if (viewModel.isEditing()) {
+                showEditedPlaceOnMap();
+            } else if (viewModel.getPlace() != null) {
+                map.moveCamera(CameraUpdateFactory.newLatLngZoom(
+                        viewModel.getPlace(), CHOSEN_PLACE_ZOOM));
+            }
         }
         if (!LocationAccess.hasPreciseLocation(requireContext())) {
             return;
@@ -317,6 +334,7 @@ public class PlacePickerFragment extends Fragment {
             }
             binding.searchView.hide();
             binding.searchBar.setText(place.getName());
+            geocodeGeneration++;
             viewModel.setPlace(location);
             fillInName(place.getName());
             showPlace();
@@ -340,7 +358,11 @@ public class PlacePickerFragment extends Fragment {
             Chip chip = (Chip) getLayoutInflater().inflate(
                     R.layout.chip_place, binding.placeChips, false);
             chip.setText(place.getName());
-            chip.setChipIconResource(PlaceSuggestionAdapter.iconFor(place.getKind()));
+            SavedPlace saved = place.getKind() == PlaceSuggestion.Kind.SAVED
+                    ? viewModel.savedPlaceWithId(place.getSavedPlaceId()) : null;
+            chip.setChipIconResource(saved != null && saved.isMuteNearby()
+                    ? R.drawable.ic_notifications_off
+                    : PlaceSuggestionAdapter.iconFor(place.getKind()));
             chip.setOnClickListener(button -> choose(place));
             chip.setOnLongClickListener(button -> {
                 showPlaceOptions(place);
@@ -393,14 +415,21 @@ public class PlacePickerFragment extends Fragment {
     }
 
     private void showSavedPlaceOptions(SavedPlace saved) {
+        String muteToggle = getString(saved.isMuteNearby()
+                ? R.string.allow_nearby_here : R.string.mute_nearby_here);
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(saved.getName())
                 .setItems(new CharSequence[]{
-                                getString(R.string.rename), getString(R.string.remove)},
+                                getString(R.string.rename), muteToggle, getString(R.string.remove)},
                         (dialog, which) -> {
                             if (which == 0) {
                                 askForPlaceName(R.string.rename_place_title, saved.getName(),
                                         name -> viewModel.renamePlace(saved, name));
+                            } else if (which == 1) {
+                                boolean next = !saved.isMuteNearby();
+                                viewModel.setMuteNearby(saved, next);
+                                toast(getString(next ? R.string.nearby_muted_at_place
+                                        : R.string.nearby_allowed_at_place, saved.getName()));
                             } else {
                                 viewModel.removePlace(saved);
                                 toast(getString(R.string.place_removed, saved.getName()));
