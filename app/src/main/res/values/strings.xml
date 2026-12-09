@@ -53,6 +53,7 @@
     <string name="search_reason_leave_near">Reminder when you leave the area near %1$s</string>
     <string name="search_reason_arrive_named_near">Reminder when you arrive at %1$s, near %2$s</string>
     <string name="search_reason_leave_named_near">Reminder when you leave %1$s, near %2$s</string>
+    <string name="search_reason_nearby">Reminder near any %1$s</string>
     <string name="osm_credit">Nearby places © OpenStreetMap contributors</string>
 
     <!-- Reminders -->

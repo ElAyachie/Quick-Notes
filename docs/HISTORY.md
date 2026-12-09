@@ -4,16 +4,17 @@ A running record of what was done to Quick Notes, the decisions behind it, and w
 still open. Newest work is at the bottom of the timeline. Add an entry when a piece of
 work is finished.
 
-## Where things stand (2026-10-24)
+## Where things stand (2026-12-08)
 
-`master` holds everything: snooze, quick times and leaving a place (pull request #5) and
-search (#6), merged on 2026-10-24 and released as **3.1** (version code 56, database version 7).
-`reminder-actions` and `semantic-search` are fully contained in `master` and can be deleted.
+`master` holds everything through **3.3** (version code 60, database version 9), released as `v3.3`
+on GitHub Releases: notes in folders, time/repeating/weekday reminders with quick presets and
+snooze, arriving/leaving location reminders with Google Places + Photon search and saved places,
+Quick Add by voice or typing, on-device semantic + keyword + reminder search, and nearby reminders
+("remind near any kind of place while out").
 
-93 JVM tests (recurrence, preset times, search ranking, time phrases, reminder matching,
-OpenStreetMap parsing) and 33 device tests (database, migrations, search quality, reminder
-search) pass. 3.1 was checked on the owner's phone after release; everything else was verified on
-emulators.
+149 JVM tests and 38 device tests (database, migrations 1→9, search quality, reminder search) pass
+on `QuickNotes_Test`, and Nearby Reminders has been verified end-to-end on the emulator in light
+and dark theme.
 
 ## What the app does today
 
@@ -299,6 +300,30 @@ of travel only, and opening hours from the start.
   ignore line and the "Multi-agent handoff and code snapshots" section of `CLAUDE.md`.
   The app and the release workflow are unchanged.
 
+### 2026-12-08: Nearby reminders verified and finished (branch `nearby-reminders-finish`)
+
+Finished the verification and remaining gaps left open from 3.3 (whose `v3.3` release workflow
+succeeded on 2026-11-29):
+
+- **Search support for nearby reminders:** `ReminderMatcher.byPlace` now matches waiting `NEARBY`
+  reminders against their chosen kinds and `PlaceKinds` synonyms (requiring every qualifying
+  query word to match), and search results show the store icon and `"Reminder near any …"`.
+- **Geofence cleanup on delete:** `NoteRepository.deleteNote` and `FolderRepository.deleteFolder`
+  now ask `NearbyWatcher` to refresh when a deleted note or folder had a waiting nearby reminder,
+  so its watched geofences and cached tile lookups are dropped immediately.
+- **UI polish:** `NearbyKindsPicker` now uses context-specific confirm buttons (`Set reminder`
+  from the editor, `Save changes` when editing in Reminders, `OK` when changing kinds on the
+  Quick Add card). Quick Add falls back to the capitalized kinds (instead of `"Reminder"`) if a
+  nearby request has no note text.
+- **Verified on `QuickNotes_Test`:** `lintDebug`, 149 JVM unit tests, and all 38 connected device
+  tests (`MigrationTest` 1→9 including 8→9, `AppDatabaseTest` kind places/alerts,
+  `ReminderSearchTest`, `CenteringVectorsTest`, `SearchQualityTest`) passed. Driven end-to-end in
+  light and dark themes: Quick Add, Note Editor (`ErrandGuess`), Reminders edit and `Mark done`,
+  Search matching `"drugstore"`, live Overpass tile lookup (138 places cached, 60 rolling
+  geofences registered), live geofence notification firing with `Done` and `Not this one` (which
+  recorded `skipped=1`), and immediate unwatching upon deleting the last nearby-reminder note.
+- Updated `README.md`, `CLAUDE.md` (DB version 9 and Nearby Reminders details) and this file.
+
 ## Decisions and their reasons
 
 | Decision | Reason |
@@ -334,16 +359,13 @@ of travel only, and opening hours from the start.
 
 ## Open items
 
-- **Portfolio:** ElAyachie/Portfolio_Project#49 shows search on the Quick Notes page; merged after
-  the 3.1 release, since the page's Download APK serves the latest release.
-- **Search by meaning not yet seen on a real ARM phone.** On the emulator's ARM translation
-  MediaPipe crashed; the crash guard limits that to one crash per app version.
 - Search by meaning is English only; "heart appointment" doesn't find the cardiology note.
   EmbeddingGemma would do better at 184 MB.
 - The minimum similarity (0.25) was tuned on the evaluation set; a larger set would give
   firmer numbers.
 - Overpass's public servers can be slow or busy; a reminder set while they are down is found
-  by place only after a later app start. Place coverage depends on OpenStreetMap's mapping.
+  by place only after a later refresh or app start. Place coverage depends on OpenStreetMap's
+  mapping.
 - Times in searches are English only, like search by meaning.
 - R8 is off (`minifyEnabled false`); turning it on would shrink the APK but needs keep rules
   for MediaPipe.
@@ -354,14 +376,13 @@ of travel only, and opening hours from the start.
 - The snooze lengths are fixed at 10 minutes and 1 hour.
 - **Google Play:** background location must be declared and justified in the Play
   Console before an update with location reminders is approved.
-- **Not tested on a real phone.** On a device, a geofence notification can lag a few
-  minutes behind arriving.
-- **Places API (New) to enable** for the Maps key's project, and to add to the key's API
-  restrictions if it has any. Until then place search uses OpenStreetMap.
+- **Nearby reminders real-world driving test:** verified with mock GPS fixes on an emulator, not
+  yet during real driving on a physical phone (geofence lag and heading/speed filtering in real
+  traffic).
 - Unnamed places still show as coordinates.
 - No "clear history"; entries are removed one at a time. Deleting a note removes its
   history entries.
-- If location permission is revoked later, location reminders stop firing with no
+- If location permission is revoked later, location and nearby reminders stop firing with no
   warning in the app. They are retried on each app start.
 - Target SDK is 36; SDK 37 exists.
 

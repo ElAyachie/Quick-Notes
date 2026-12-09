@@ -41,20 +41,21 @@ public class AppContainer {
         AppDatabase database = AppDatabase.create(appContext);
         reminderScheduler = new ReminderScheduler(appContext);
         reminderNotifier = new ReminderNotifier(appContext);
-        folderRepository = new FolderRepository(
-                database.folderDao(), database.reminderDao(), reminderScheduler, executors);
-        searchRepository = new SearchRepository(database.searchDao(),
-                new CrashGuardedEmbedder(new UniversalSentenceEncoder(appContext), appContext,
-                        appVersion(appContext)),
-                executors);
-        noteRepository = new NoteRepository(database.noteDao(), database.reminderDao(),
-                reminderScheduler, searchRepository, executors);
         OverpassClient overpass = new OverpassClient();
         nearbyPlacesRepository = new NearbyPlacesRepository(
                 database.placeDao(), database.reminderDao(), overpass, executors);
         nearbyWatcher = new NearbyWatcher(appContext, database.reminderDao(), database.noteDao(),
                 database.kindPlaceDao(), database.savedPlaceDao(),
                 new KindPlacesRepository(database.kindPlaceDao(), overpass), reminderNotifier);
+        folderRepository = new FolderRepository(
+                database.folderDao(), database.reminderDao(), reminderScheduler, nearbyWatcher,
+                executors);
+        searchRepository = new SearchRepository(database.searchDao(),
+                new CrashGuardedEmbedder(new UniversalSentenceEncoder(appContext), appContext,
+                        appVersion(appContext)),
+                executors);
+        noteRepository = new NoteRepository(database.noteDao(), database.reminderDao(),
+                reminderScheduler, nearbyWatcher, searchRepository, executors);
         reminderRepository = new ReminderRepository(
                 database.reminderDao(), database.noteDao(), reminderScheduler, reminderNotifier,
                 nearbyPlacesRepository, nearbyWatcher, executors);

@@ -116,11 +116,12 @@ public class RemindersFragment extends Fragment {
     // reminder goes back to the map; a nearby one shows its kinds of place again.
     private void edit(Reminder reminder) {
         if (reminder.getType() == ReminderType.NEARBY) {
-            NearbyKindsPicker.show(requireContext(), reminder.getKinds(), kinds -> {
-                viewModel.changeKinds(reminder, kinds);
-                Toast.makeText(requireContext(), R.string.reminder_updated, Toast.LENGTH_SHORT)
-                        .show();
-            });
+            NearbyKindsPicker.show(requireContext(), reminder.getKinds(), R.string.save_changes,
+                    kinds -> {
+                        viewModel.changeKinds(reminder, kinds);
+                        Toast.makeText(requireContext(), R.string.reminder_updated,
+                                Toast.LENGTH_SHORT).show();
+                    });
         } else if (reminder.getType() == ReminderType.TIME) {
             ReminderTimePicker.show(requireContext(),
                     Objects.requireNonNull(reminder.getTriggerAt()), reminder.getRepeat(),

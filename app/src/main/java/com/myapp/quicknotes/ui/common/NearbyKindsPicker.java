@@ -3,6 +3,7 @@ package com.myapp.quicknotes.ui.common;
 import android.content.Context;
 import android.widget.Toast;
 
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -20,6 +21,11 @@ public final class NearbyKindsPicker {
     }
 
     public static void show(Context context, List<String> ticked, Consumer<List<String>> onChosen) {
+        show(context, ticked, R.string.set_reminder, onChosen);
+    }
+
+    public static void show(Context context, List<String> ticked, @StringRes int confirmLabel,
+                            Consumer<List<String>> onChosen) {
         List<String> kinds = new ArrayList<>(ticked);
         for (String kind : PlaceKinds.errandKinds()) {
             if (!kinds.contains(kind)) {
@@ -36,7 +42,7 @@ public final class NearbyKindsPicker {
                 .setTitle(R.string.nearby_kinds_title)
                 .setMultiChoiceItems(labels, checked, (d, which, isChecked) ->
                         checked[which] = isChecked)
-                .setPositiveButton(R.string.set_reminder, null)
+                .setPositiveButton(confirmLabel, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
         // Set here rather than above, so that pressing it with nothing ticked doesn't close

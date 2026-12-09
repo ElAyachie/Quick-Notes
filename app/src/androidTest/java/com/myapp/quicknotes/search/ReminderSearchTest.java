@@ -153,4 +153,21 @@ public class ReminderSearchTest {
 
         assertEquals(Arrays.asList(dentist), ranking.combined);
     }
+
+    @Test
+    public void aNearbyReminderFindsTheNoteByItsChosenKind() {
+        long birthday = note("Mom's birthday", "Something nice");
+        database.reminderDao().insert(
+                Reminder.nearAny(birthday, Arrays.asList("gift shop", "florist")));
+
+        SearchRepository.Ranking ranking = search.rank("gift shop", NOW, NEW_YORK);
+
+        assertEquals(Long.valueOf(birthday), ranking.combined.get(0));
+        ReminderMatcher.Match match = ranking.reminderMatchFor(birthday);
+        assertNotNull(match);
+        assertNull(match.nearbyName);
+        // Synonym for florist works too.
+        assertEquals(Long.valueOf(birthday),
+                search.rank("flower shop", NOW, NEW_YORK).combined.get(0));
+    }
 }

@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.myapp.quicknotes.R;
+import com.myapp.quicknotes.data.ReminderType;
 import com.myapp.quicknotes.databinding.ItemSearchResultBinding;
 import com.myapp.quicknotes.search.ReminderMatcher;
 import com.myapp.quicknotes.search.SearchResult;
@@ -46,8 +47,10 @@ public class SearchResultAdapter extends ListAdapter<SearchResult, SearchResultA
         ReminderMatcher.Match match = result.getReminderMatch();
         holder.binding.reminderReason.setVisibility(match != null ? View.VISIBLE : View.GONE);
         if (match != null) {
-            holder.binding.reminderReasonIcon.setImageResource(
-                    match.isByTime() ? R.drawable.ic_schedule : R.drawable.ic_place);
+            int icon = match.isByTime() ? R.drawable.ic_schedule
+                    : match.reminder.getType() == ReminderType.NEARBY ? R.drawable.ic_store
+                    : R.drawable.ic_place;
+            holder.binding.reminderReasonIcon.setImageResource(icon);
             holder.binding.reminderReasonText.setText(
                     ReminderText.searchReason(holder.itemView.getContext(), match));
         }
