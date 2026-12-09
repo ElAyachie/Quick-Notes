@@ -401,3 +401,63 @@ succeeded on 2026-11-29), bumped to **3.3.1** (version code 61):
   A full-screen alarm-style alert was advised against (Play restricts the permission).
 - A chat that answers questions about the notes, using search to find the passages to answer
   from. The owner named it as a possible next step after search.
+
+### 2026-12-08 brainstorm (logged for future releases)
+
+**Features:**
+- **Interactive checklists inside notes.** Toggleable checkable lines tailored for errands
+  (shopping lists, packing lists); checking off the last item on a note with a waiting nearby
+  reminder can offer one-tap "Mark reminder done".
+- **One-tap "Directions" on nearby alerts + "Errands near me" map.** Add a `Directions` action
+  button to nearby reminder notifications to open navigation straight to the matched place, plus
+  a map view from the Reminders screen plotting all waiting location and nearby reminders around
+  the user with open/closed status.
+- **Capture from anywhere on Android.** Android Share Sheet target (`ACTION_SEND`, pre-filling
+  the pin if shared from Google Maps), home-screen widgets (upcoming reminders list and one-tap
+  voice Quick Add), and launcher app shortcuts / Quick Settings tile (Voice Quick Add, New Note,
+  Search).
+- **Zero-cost "Related notes" + on-device "Ask My Notes".** Show a "Related notes" strip at the
+  bottom of the editor by comparing the current note's existing embeddings against other notes
+  (no extra model or network calls). For Q&A over notes, pair the existing hybrid search and
+  passage retrieval with on-device Gemini Nano (ML Kit GenAI) on supported phones, or keep a
+  single swappable model adapter for an optional cloud model.
+- **Smart reminder suggestion pills while typing.** Reuse `ErrandGuess` and `SpokenTime` in the
+  note editor to show a subtle one-tap chip (e.g., *"Remind near any pharmacy?"* or *"Remind
+  tomorrow 9:00 AM?"*) without opening menus.
+- **Place + time window reminders.** Combine location/nearby triggers with a time or day window
+  (e.g., *"when I get home after 6 PM"*, *"near a pharmacy on weekdays"*).
+- **Backup and export/import.** Local export/import (ZIP of Markdown notes, or full JSON/archive
+  backup including folders, saved places, and reminders), laying groundwork for optional Google
+  Drive sync later.
+
+**UX refinements:**
+- **Show active reminders in the note editor and note cards.** Add a compact reminder chip bar
+  inside the note editor (tap to edit or mark done) and a subtle reminder badge on note cards in
+  folder lists.
+- **Reminder health banner.** Show a warning banner on the Reminders screen only when something
+  blocks delivery (background location revoked, location off, exact alarms off, notifications
+  off), with a one-tap button to fix it.
+- **Upgrade the "Make Note" start tab.** Add quick Time / Place / Nearby reminder pills and
+  draft preservation so the home tab can do more than save a plain note.
+- **Safer folder and note management.** Rename folders; offer *"Move notes to Unclassified"*
+  when deleting a folder; add an Undo snackbar or 30-day Trash instead of permanent immediate
+  deletion; add pin-to-top and sort options (recently edited, A–Z, created) in folder note lists.
+- **Nearby reminders, history, and Settings polish.**
+  - Flexible quiet zones: per-saved-place *"Mute nearby errands here"* toggle (e.g., Work or
+    School, beyond just `"Home"`), plus a quick *"Pause nearby alerts for today"* switch.
+  - History actions: *"Clear history"* and *"Remind again"* on fired reminders.
+  - Auto-name dropped map pins via reverse geocoding instead of showing raw coordinates.
+  - Expand Settings (currently theme-only) with customizable snooze lengths, default geofence
+    radius, and nearby quiet window / alert radius.
+
+**Under-the-hood cleanup:**
+- Compact the place picker's bottom panel while the keyboard is open so more of the map stays
+  visible.
+- Enable R8 code shrinking (`minifyEnabled true`) with MediaPipe keep rules to shrink the ~31 MB
+  release APK.
+- Move project instructions from `CLAUDE.md` to `AGENTS.md` (with `CLAUDE.md` holding
+  `@AGENTS.md`) to match the `Projects` folder convention.
+
+**Candidate v3.4 bundle:** active reminders in the note editor, interactive checklists (with
+nearby auto-complete), one-tap Directions on nearby alerts, Android Share Sheet, and the
+Reminder Health Banner.
