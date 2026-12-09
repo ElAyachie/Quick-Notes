@@ -12,24 +12,29 @@ import java.util.List;
 public interface SearchDao {
     // Notes containing the words of a full-text query (see search.KeywordScorer.matchQuery).
     @Query("SELECT notes.* FROM notes JOIN notes_fts ON notes.id = notes_fts.rowid "
-            + "WHERE notes_fts MATCH :matchQuery")
+            + "WHERE notes_fts MATCH :matchQuery AND notes.deleted_at IS NULL")
     List<Note> findNotesMatching(String matchQuery);
 
     @Query("SELECT notes.*, folders.name AS folder_name FROM notes "
-            + "JOIN folders ON folders.id = notes.folder_id WHERE notes.id IN (:noteIds)")
+            + "JOIN folders ON folders.id = notes.folder_id "
+            + "WHERE notes.id IN (:noteIds) AND notes.deleted_at IS NULL")
     List<NoteWithFolder> getNotesWithFolder(Collection<Long> noteIds);
 
-    @Query("SELECT * FROM notes")
+    @Query("SELECT * FROM notes WHERE deleted_at IS NULL")
     List<Note> getAllNotes();
 
     // Reminders still waiting to fire, for finding notes by their reminders' times and places.
-    @Query("SELECT * FROM reminders WHERE fired_at IS NULL")
+    @Query("SELECT reminders.* FROM reminders "
+            + "INNER JOIN notes ON notes.id = reminders.note_id "
+            + "WHERE reminders.fired_at IS NULL AND notes.deleted_at IS NULL")
     List<Reminder> getUpcomingReminders();
 
     @Query("SELECT * FROM nearby_places WHERE place_key IN (:placeKeys)")
     List<NearbyPlace> getNearbyPlaces(Collection<String> placeKeys);
 
-    @Query("SELECT * FROM note_chunks")
+    @Query("SELECT note_chunks.* FROM note_chunks "
+            + "INNER JOIN notes ON notes.id = note_chunks.note_id "
+            + "WHERE notes.deleted_at IS NULL")
     List<NoteChunk> getAllChunks();
 
     // One row per note that has passages. A note's passages all share a model and source hash.

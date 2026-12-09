@@ -22,6 +22,13 @@ public final class AppSettings {
     public static final String KEY_NEARBY_ALERT_RADIUS = "nearby_alert_radius";
     public static final String KEY_NEARBY_PAUSED_UNTIL = "nearby_paused_until";
     public static final String KEY_NEARBY_PAUSED_TODAY = "nearby_paused_today";
+    public static final String KEY_NOTE_SORT = "note_sort_order";
+
+    public enum NoteSort {
+        UPDATED,
+        TITLE,
+        CREATED,
+    }
 
     public static final int DEFAULT_SNOOZE_SHORT_MINUTES = 10;
     public static final int DEFAULT_SNOOZE_LONG_MINUTES = 60;
@@ -94,6 +101,19 @@ public final class AppSettings {
                     hours);
         }
         return context.getString(R.string.snooze_in_minutes, minutes);
+    }
+
+    public static NoteSort noteSort(Context context) {
+        String raw = prefs(context).getString(KEY_NOTE_SORT, NoteSort.UPDATED.name());
+        try {
+            return NoteSort.valueOf(raw);
+        } catch (IllegalArgumentException e) {
+            return NoteSort.UPDATED;
+        }
+    }
+
+    public static void setNoteSort(Context context, NoteSort sort) {
+        prefs(context).edit().putString(KEY_NOTE_SORT, sort.name()).apply();
     }
 
     private static int readInt(Context context, String key, int fallback) {

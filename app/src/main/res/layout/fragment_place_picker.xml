@@ -67,53 +67,61 @@
             app:shapeAppearanceOverlay="@style/ShapeAppearance.QuickNotes.BottomPanel">
 
             <LinearLayout
+                android:id="@+id/bottom_panel_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:paddingHorizontal="20dp"
-                android:paddingTop="20dp"
+                android:paddingTop="16dp"
                 android:paddingBottom="12dp">
 
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/place_trigger_toggle"
+                <LinearLayout
+                    android:id="@+id/place_details_group"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
+                    android:orientation="vertical">
 
-                    <Button
-                        android:id="@+id/arriving_button"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/place_trigger_toggle"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/when_i_arrive" />
+                        android:layout_marginBottom="10dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
 
-                    <Button
-                        android:id="@+id/leaving_button"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
+                        <Button
+                            android:id="@+id/arriving_button"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/when_i_arrive" />
+
+                        <Button
+                            android:id="@+id/leaving_button"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/when_i_leave" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                    <TextView
+                        android:id="@+id/status_text"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/when_i_leave" />
-                </com.google.android.material.button.MaterialButtonToggleGroup>
+                        android:textAppearance="?attr/textAppearanceTitleMedium" />
 
-                <TextView
-                    android:id="@+id/status_text"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/radius_slider"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@string/reminder_distance"
-                    android:stepSize="50"
-                    android:valueFrom="100"
-                    android:valueTo="2000"
-                    app:tickVisible="false" />
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/radius_slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/reminder_distance"
+                        android:stepSize="50"
+                        android:valueFrom="100"
+                        android:valueTo="2000"
+                        app:tickVisible="false" />
+                </LinearLayout>
 
                 <!-- The bookmark at the end saves the chosen place, or renames or removes it when
                      it is saved already. -->
@@ -135,13 +143,30 @@
                         android:maxLines="1" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/repeat_switch"
+                <LinearLayout
+                    android:id="@+id/place_options_group"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/remind_every_arrival"
-                    android:textAppearance="?attr/textAppearanceBodyLarge" />
+                    android:orientation="vertical">
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/repeat_switch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/remind_every_arrival"
+                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/time_window_button"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="40dp"
+                        android:paddingHorizontal="4dp"
+                        android:text="@string/time_window_button"
+                        app:icon="@drawable/ic_schedule" />
+                </LinearLayout>
 
                 <Button
                     android:id="@+id/set_reminder_button"

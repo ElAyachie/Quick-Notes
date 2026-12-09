@@ -1,6 +1,7 @@
 package com.myapp.quicknotes.data;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
@@ -32,30 +33,49 @@ public class Note {
     private final long createdAt;
     @ColumnInfo(name = "updated_at")
     private final long updatedAt;
+    @ColumnInfo(name = "pinned", defaultValue = "0")
+    private final boolean pinned;
+    // Non-null while the note is in the 30-day Trash; null for active notes.
+    @ColumnInfo(name = "deleted_at")
+    @Nullable
+    private final Long deletedAt;
 
     public Note(long id, long folderId, @NonNull String title, @NonNull String content,
-                long createdAt, long updatedAt) {
+                long createdAt, long updatedAt, boolean pinned, @Nullable Long deletedAt) {
         this.id = id;
         this.folderId = folderId;
         this.title = title;
         this.content = content;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
+        this.pinned = pinned;
+        this.deletedAt = deletedAt;
+    }
+
+    @Ignore
+    public Note(long id, long folderId, @NonNull String title, @NonNull String content,
+                long createdAt, long updatedAt) {
+        this(id, folderId, title, content, createdAt, updatedAt, false, null);
     }
 
     // An empty note that has not been saved yet.
     @Ignore
     public static Note blank(long folderId) {
         long now = System.currentTimeMillis();
-        return new Note(0, folderId, "", "", now, now);
+        return new Note(0, folderId, "", "", now, now, false, null);
     }
 
     public Note edited(@NonNull String title, @NonNull String content, long folderId) {
-        return new Note(id, folderId, title, content, createdAt, System.currentTimeMillis());
+        return new Note(id, folderId, title, content, createdAt, System.currentTimeMillis(),
+                pinned, deletedAt);
     }
 
     public Note withId(long id) {
-        return new Note(id, folderId, title, content, createdAt, updatedAt);
+        return new Note(id, folderId, title, content, createdAt, updatedAt, pinned, deletedAt);
+    }
+
+    public Note withPinned(boolean pinned) {
+        return new Note(id, folderId, title, content, createdAt, updatedAt, pinned, deletedAt);
     }
 
     public long getId() {
@@ -84,6 +104,19 @@ public class Note {
         return updatedAt;
     }
 
+    public boolean isPinned() {
+        return pinned;
+    }
+
+    @Nullable
+    public Long getDeletedAt() {
+        return deletedAt;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
     public boolean isNew() {
         return id == 0;
     }
@@ -97,12 +130,14 @@ public class Note {
                 && folderId == other.folderId
                 && createdAt == other.createdAt
                 && updatedAt == other.updatedAt
+                && pinned == other.pinned
+                && Objects.equals(deletedAt, other.deletedAt)
                 && title.equals(other.title)
                 && content.equals(other.content);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, folderId, title, content, createdAt, updatedAt);
+        return Objects.hash(id, folderId, title, content, createdAt, updatedAt, pinned, deletedAt);
     }
 }

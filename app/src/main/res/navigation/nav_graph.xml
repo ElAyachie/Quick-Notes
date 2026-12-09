@@ -72,6 +72,11 @@
         android:name="com.myapp.quicknotes.ui.settings.SettingsFragment"
         android:label="@string/settings" />
 
+    <fragment
+        android:id="@+id/trashFragment"
+        android:name="com.myapp.quicknotes.ui.trash.TrashFragment"
+        android:label="@string/trash" />
+
     <!-- Opened from the toolbar's microphone. -->
     <fragment
         android:id="@+id/quickAddFragment"

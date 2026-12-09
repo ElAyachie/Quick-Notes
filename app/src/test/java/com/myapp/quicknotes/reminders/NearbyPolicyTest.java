@@ -235,4 +235,21 @@ public class NearbyPolicyTest {
                 Collections.emptyList(), WEDNESDAY_3PM, NOW, TimeUnit.MINUTES.toMillis(30), false)
                 .size());
     }
+
+    @Test
+    public void timeWindowFiltersNearbyReminders() {
+        KindPlace shop = place("n1", "pharmacy", 200, 0, null);
+        Reminder eveningOnly = MEDICINE.withWindow(
+                new com.myapp.quicknotes.data.TimeWindow(18 * 60, null,
+                        com.myapp.quicknotes.data.DaysOfWeek.NONE));
+        // WEDNESDAY_3PM is outside "after 6pm".
+        assertTrue(choose(Collections.singletonList(eveningOnly),
+                Collections.singletonList(shop), Collections.emptyList(), DRIVING_EAST).isEmpty());
+
+        Reminder weekdayAfternoon = MEDICINE.withWindow(
+                new com.myapp.quicknotes.data.TimeWindow(12 * 60, 17 * 60,
+                        com.myapp.quicknotes.data.TimeWindow.WEEKDAYS));
+        assertEquals(1, choose(Collections.singletonList(weekdayAfternoon),
+                Collections.singletonList(shop), Collections.emptyList(), DRIVING_EAST).size());
+    }
 }

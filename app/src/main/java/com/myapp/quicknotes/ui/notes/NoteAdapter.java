@@ -53,6 +53,7 @@ public class NoteAdapter extends ListAdapter<Note, NoteAdapter.NoteViewHolder> {
         Note note = getItem(position);
         Context context = holder.itemView.getContext();
         holder.binding.noteTitle.setText(note.getTitle());
+        holder.binding.pinIcon.setVisibility(note.isPinned() ? View.VISIBLE : View.GONE);
         String preview = Checklist.previewText(note.getContent());
         holder.binding.noteContent.setText(preview);
         holder.binding.noteContent.setVisibility(

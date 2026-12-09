@@ -20,6 +20,7 @@ import com.myapp.quicknotes.data.Reminder;
 import com.myapp.quicknotes.data.ReminderRepository;
 import com.myapp.quicknotes.data.ReminderType;
 import com.myapp.quicknotes.data.Repeat;
+import com.myapp.quicknotes.data.TimeWindow;
 import com.myapp.quicknotes.reminders.ReminderNotifier;
 import com.myapp.quicknotes.reminders.ReminderScheduler;
 import com.myapp.quicknotes.search.SearchRepository;
@@ -245,9 +246,13 @@ public class NoteEditorViewModel extends AndroidViewModel {
     }
 
     public void addNearbyReminder(List<String> kinds) {
+        addNearbyReminder(kinds, TimeWindow.NONE);
+    }
+
+    public void addNearbyReminder(List<String> kinds, TimeWindow window) {
         Note stored = note.getValue();
         if (stored != null && !stored.isNew()) {
-            reminders.addNearbyReminder(stored.getId(), kinds);
+            reminders.addNearbyReminder(stored.getId(), kinds, window);
         }
     }
 
@@ -256,8 +261,8 @@ public class NoteEditorViewModel extends AndroidViewModel {
         reminders.updateReminder(reminder.rescheduled(triggerAt, repeat, repeatDays));
     }
 
-    public void changeKinds(Reminder reminder, List<String> kinds) {
-        reminders.updateReminder(reminder.withKinds(kinds));
+    public void changeKinds(Reminder reminder, List<String> kinds, TimeWindow window) {
+        reminders.updateReminder(reminder.withKinds(kinds, window));
     }
 
     public void markNearbyDone(Reminder reminder) {

@@ -5,6 +5,7 @@ import androidx.annotation.Nullable;
 import com.myapp.quicknotes.data.DaysOfWeek;
 import com.myapp.quicknotes.data.PlaceTrigger;
 import com.myapp.quicknotes.data.Repeat;
+import com.myapp.quicknotes.data.TimeWindow;
 
 import com.myapp.quicknotes.places.PlaceKinds;
 
@@ -119,6 +120,17 @@ public class RuleCommandReader implements CommandReader {
                     Repeat.NONE, DaysOfWeek.NONE);
         }
 
+        // If the sentence names a place or nearby trigger, extract an optional time/day window
+        // ("after 6pm", "on weekdays", "between 9am and 5pm") before SpokenTime strips those words.
+        TimeWindow window = TimeWindow.NONE;
+        if (hasPlaceCue(body, hint)) {
+            SpokenWindow.Found foundWindow = SpokenWindow.find(body);
+            if (!foundWindow.window.isEmpty()) {
+                window = foundWindow.window;
+                body = foundWindow.rest;
+            }
+        }
+
         SpokenTime.Found time = SpokenTime.find(body, now, zone);
         body = time.rest;
 
@@ -179,11 +191,12 @@ public class RuleCommandReader implements CommandReader {
 
         if (!kinds.isEmpty()) {
             return new Command(Command.Kind.NEARBY, text, null, null, PlaceTrigger.ARRIVING,
-                    Repeat.NONE, DaysOfWeek.NONE, kinds);
+                    Repeat.NONE, DaysOfWeek.NONE, kinds, window);
         }
         if (place != null || hint == Hint.LOCATION) {
             return new Command(Command.Kind.LOCATION, text, null, place, trigger,
-                    everyVisit ? Repeat.EVERY_ARRIVAL : Repeat.NONE, DaysOfWeek.NONE);
+                    everyVisit ? Repeat.EVERY_ARRIVAL : Repeat.NONE, DaysOfWeek.NONE,
+                    Collections.emptyList(), window);
         }
         if (time.triggerAt != null || hint == Hint.TIME || hint == Hint.REMINDER) {
             return new Command(Command.Kind.TIME, text, time.triggerAt, null,
@@ -191,6 +204,24 @@ public class RuleCommandReader implements CommandReader {
         }
         return new Command(Command.Kind.NOTE, text, null, null, PlaceTrigger.ARRIVING,
                 Repeat.NONE, DaysOfWeek.NONE);
+    }
+
+    private static final Pattern CLOCK_START = Pattern.compile(
+            "^\\d{1,2}(?::\\d{2})?(?:\\s*[ap]\\.?\\s?m\\.?|\\s*o'?\\s?clock)?\\b", FLAGS);
+
+    private static boolean hasPlaceCue(String body, Hint hint) {
+        if (hint == Hint.LOCATION || find(LEAVING, body) != null || find(ARRIVING, body) != null) {
+            return true;
+        }
+        Matcher at = find(AT_PLACE, body);
+        if (at != null) {
+            String candidate = SpokenWindow.find(at.group(1)).rest;
+            if (!CLOCK_START.matcher(candidate).find()
+                    && (looksLikeAName(candidate) || !kindsSaid(candidate, true).isEmpty())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // The note's text: the words left over, without the joining words around them, starting

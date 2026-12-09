@@ -275,6 +275,39 @@ public class MigrationTest {
         assertTrue(database.savedPlaceDao().getAll().get(1).isMuteNearby());
     }
 
+    @Test
+    public void version10MigratesPinsTrashAndTimeWindows() throws Exception {
+        SQLiteDatabase v10 = createDatabaseAtVersion(10);
+        v10.execSQL("INSERT INTO folders (id, name) VALUES (1, 'Unclassified')");
+        v10.execSQL("INSERT INTO notes (id, folder_id, title, content, created_at, updated_at) "
+                + "VALUES (7, 1, 'Errand', 'Pick up meds', 100, 200)");
+        v10.execSQL("INSERT INTO reminders "
+                + "(id, note_id, type, latitude, longitude, radius_meters, place_name, repeat, "
+                + "repeat_days, place_trigger) "
+                + "VALUES (9, 7, 'LOCATION', 42.35, -71.07, 200, 'Home', 'NONE', 0, 'ARRIVING')");
+        v10.close();
+
+        AppDatabase database = openMigrated();
+        Note note = database.noteDao().getById(7);
+        assertNotNull(note);
+        assertFalse(note.isPinned());
+        assertNull(note.getDeletedAt());
+        database.noteDao().setPinned(7, true);
+        assertTrue(database.noteDao().getById(7).isPinned());
+
+        Reminder reminder = database.reminderDao().getById(9);
+        assertNotNull(reminder);
+        assertFalse(reminder.hasWindow());
+        database.reminderDao().update(reminder.withWindow(
+                new TimeWindow(18 * 60, null, TimeWindow.WEEKDAYS)));
+        Reminder updated = database.reminderDao().getById(9);
+        assertNotNull(updated);
+        assertTrue(updated.hasWindow());
+        assertEquals(Integer.valueOf(18 * 60), updated.getWindowStartMin());
+        assertNull(updated.getWindowEndMin());
+        assertEquals(TimeWindow.WEEKDAYS, updated.getWindowDays());
+    }
+
     // Opening the database runs the migrations. Room then compares the resulting tables with the
     // current entities and throws if they differ.
     private AppDatabase openMigrated() {
@@ -283,7 +316,7 @@ public class MigrationTest {
                         AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5,
                         AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7,
                         AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9,
-                        AppDatabase.MIGRATION_9_10)
+                        AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11)
                 .build();
         return migrated;
     }

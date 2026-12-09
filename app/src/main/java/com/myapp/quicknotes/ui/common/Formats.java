@@ -28,6 +28,15 @@ public final class Formats {
         return DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(millis));
     }
 
+    // Formats minutes-since-midnight [0..1439] in the device's short time format, e.g. "6:00 PM".
+    public static String timeOfDay(int minutesSinceMidnight) {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.set(java.util.Calendar.HOUR_OF_DAY, minutesSinceMidnight / 60);
+        cal.set(java.util.Calendar.MINUTE, minutesSinceMidnight % 60);
+        cal.set(java.util.Calendar.SECOND, 0);
+        return DateFormat.getTimeInstance(DateFormat.SHORT).format(cal.getTime());
+    }
+
     // "250 m" below a kilometre, "1.5 km" from there on.
     public static String distance(Context context, float meters) {
         if (meters < 1000) {

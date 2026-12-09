@@ -13,26 +13,28 @@ import java.util.List;
 @Dao
 public interface ReminderDao {
     // Reminders still waiting to fire: time reminders first, soonest at the top; then location
-    // reminders, oldest first.
+    // reminders, oldest first. Excludes notes in Trash.
     @Query("SELECT reminders.*, notes.title AS note_title FROM reminders "
             + "INNER JOIN notes ON notes.id = reminders.note_id "
-            + "WHERE reminders.fired_at IS NULL "
+            + "WHERE reminders.fired_at IS NULL AND notes.deleted_at IS NULL "
             + "ORDER BY reminders.trigger_at IS NULL, reminders.trigger_at, reminders.id")
     LiveData<List<ReminderWithNote>> observeUpcoming();
 
-    // Reminders that have fired, most recent first.
+    // Reminders that have fired, most recent first. Excludes notes in Trash.
     @Query("SELECT reminders.*, notes.title AS note_title FROM reminders "
             + "INNER JOIN notes ON notes.id = reminders.note_id "
-            + "WHERE reminders.fired_at IS NOT NULL "
+            + "WHERE reminders.fired_at IS NOT NULL AND notes.deleted_at IS NULL "
             + "ORDER BY reminders.fired_at DESC, reminders.id DESC")
     LiveData<List<ReminderWithNote>> observeHistory();
 
-    @Query("SELECT * FROM reminders WHERE fired_at IS NULL")
+    @Query("SELECT reminders.* FROM reminders "
+            + "INNER JOIN notes ON notes.id = reminders.note_id "
+            + "WHERE reminders.fired_at IS NULL AND notes.deleted_at IS NULL")
     List<Reminder> getUpcoming();
 
     @Query("SELECT reminders.*, notes.title AS note_title FROM reminders "
             + "INNER JOIN notes ON notes.id = reminders.note_id "
-            + "WHERE reminders.fired_at IS NULL "
+            + "WHERE reminders.fired_at IS NULL AND notes.deleted_at IS NULL "
             + "ORDER BY reminders.trigger_at IS NULL, reminders.trigger_at, reminders.id")
     List<ReminderWithNote> getUpcomingWithNotes();
 
@@ -42,16 +44,28 @@ public interface ReminderDao {
 
     @Query("SELECT reminders.* FROM reminders "
             + "INNER JOIN notes ON notes.id = reminders.note_id "
-            + "WHERE notes.folder_id = :folderId AND reminders.fired_at IS NULL "
+            + "WHERE notes.folder_id = :folderId AND notes.deleted_at IS NULL "
+            + "AND reminders.fired_at IS NULL "
             + "ORDER BY reminders.trigger_at IS NULL, reminders.trigger_at, reminders.id")
     LiveData<List<Reminder>> observeUpcomingInFolder(long folderId);
 
-    @Query("SELECT * FROM reminders WHERE fired_at IS NULL AND type = 'NEARBY' ORDER BY id")
+    @Query("SELECT reminders.* FROM reminders "
+            + "INNER JOIN notes ON notes.id = reminders.note_id "
+            + "WHERE reminders.fired_at IS NULL AND reminders.type = 'NEARBY' "
+            + "AND notes.deleted_at IS NULL ORDER BY reminders.id")
     List<Reminder> getWaitingNearby();
 
     // Each of these has a watched place of its own.
-    @Query("SELECT COUNT(*) FROM reminders WHERE fired_at IS NULL AND type = 'LOCATION'")
+    @Query("SELECT COUNT(*) FROM reminders "
+            + "INNER JOIN notes ON notes.id = reminders.note_id "
+            + "WHERE reminders.fired_at IS NULL AND reminders.type = 'LOCATION' "
+            + "AND notes.deleted_at IS NULL")
     int countWaitingLocation();
+
+    @Query("SELECT reminders.* FROM reminders "
+            + "INNER JOIN notes ON notes.id = reminders.note_id "
+            + "WHERE notes.deleted_at IS NULL ORDER BY reminders.id")
+    List<Reminder> getAllForActiveNotes();
 
     @Nullable
     @Query("SELECT * FROM reminders WHERE id = :id")
@@ -91,4 +105,7 @@ public interface ReminderDao {
 
     @Query("DELETE FROM reminders WHERE id = :id")
     void deleteById(long id);
+
+    @Query("DELETE FROM reminders WHERE fired_at IS NOT NULL")
+    void deleteHistory();
 }

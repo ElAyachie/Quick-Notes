@@ -10,6 +10,7 @@ import com.myapp.quicknotes.data.PlaceTrigger;
 import com.myapp.quicknotes.data.Reminder;
 import com.myapp.quicknotes.data.ReminderType;
 import com.myapp.quicknotes.data.Repeat;
+import com.myapp.quicknotes.data.TimeWindow;
 import com.myapp.quicknotes.search.ReminderMatcher;
 
 import java.time.DayOfWeek;
@@ -34,8 +35,9 @@ public final class ReminderText {
     public static String trigger(Context context, Reminder reminder) {
         String trigger;
         if (reminder.getType() == ReminderType.NEARBY) {
-            return context.getString(R.string.near_any_kinds,
+            trigger = context.getString(R.string.near_any_kinds,
                     Formats.kinds(context, reminder.getKinds()));
+            return appendWindow(context, trigger, reminder.getTimeWindow());
         }
         if (reminder.getType() == ReminderType.TIME) {
             trigger = Formats.dateTime(Objects.requireNonNull(reminder.getTriggerAt()));
@@ -52,11 +54,54 @@ public final class ReminderText {
                     Formats.distance(context, Objects.requireNonNull(reminder.getRadiusMeters())),
                     place);
         }
-        if (reminder.getRepeat() == Repeat.NONE) {
+        if (reminder.getRepeat() != Repeat.NONE) {
+            trigger = context.getString(R.string.trigger_with_repeat, trigger,
+                    repeatLabel(context, reminder.getRepeat(), reminder.getRepeatDays()));
+        }
+        if (reminder.getType() == ReminderType.LOCATION) {
+            trigger = appendWindow(context, trigger, reminder.getTimeWindow());
+        }
+        return trigger;
+    }
+
+    private static String appendWindow(Context context, String trigger, TimeWindow window) {
+        if (window.isEmpty()) {
             return trigger;
         }
         return context.getString(R.string.trigger_with_repeat, trigger,
-                repeatLabel(context, reminder.getRepeat(), reminder.getRepeatDays()));
+                windowLabel(context, window));
+    }
+
+    // Human-readable active window, e.g. "After 6:00 PM", "9:00 AM–5:00 PM · Weekdays", "Weekdays".
+    public static String windowLabel(Context context, TimeWindow window) {
+        if (window.isEmpty()) {
+            return context.getString(R.string.time_window_any_time);
+        }
+        String timePart = null;
+        if (window.startMin != null && window.endMin != null) {
+            timePart = context.getString(R.string.time_window_range,
+                    Formats.timeOfDay(window.startMin), Formats.timeOfDay(window.endMin));
+        } else if (window.startMin != null) {
+            timePart = context.getString(R.string.time_window_after,
+                    Formats.timeOfDay(window.startMin));
+        } else if (window.endMin != null) {
+            timePart = context.getString(R.string.time_window_before,
+                    Formats.timeOfDay(window.endMin));
+        }
+        String daysPart = null;
+        if (window.daysMask != DaysOfWeek.NONE && window.daysMask != TimeWindow.ALL_DAYS) {
+            if (window.daysMask == TimeWindow.WEEKDAYS) {
+                daysPart = context.getString(R.string.time_window_weekdays);
+            } else if (window.daysMask == TimeWindow.WEEKENDS) {
+                daysPart = context.getString(R.string.time_window_weekends);
+            } else {
+                daysPart = repeatLabel(context, Repeat.DAYS_OF_WEEK, window.daysMask);
+            }
+        }
+        if (timePart != null && daysPart != null) {
+            return context.getString(R.string.trigger_with_repeat, timePart, daysPart);
+        }
+        return timePart != null ? timePart : daysPart;
     }
 
     // Why a search found a note through its reminder: "Reminder Oct 30, 2026 9:00 AM · Every day",

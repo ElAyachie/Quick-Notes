@@ -69,4 +69,24 @@
             app:title="@string/settings_nearby_radius"
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_category_backup">
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="backup_export_json"
+            app:summary="@string/settings_export_backup_summary"
+            app:title="@string/settings_export_backup" />
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="backup_import_json"
+            app:summary="@string/settings_import_backup_summary"
+            app:title="@string/settings_import_backup" />
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="backup_export_markdown"
+            app:summary="@string/settings_export_markdown_summary"
+            app:title="@string/settings_export_markdown" />
+    </PreferenceCategory>
 </PreferenceScreen>

@@ -11,7 +11,6 @@
     <string name="error_folder_exists">A folder with this name already exists.</string>
     <string name="default_folder_cannot_be_deleted">The Unclassified folder can\'t be deleted.</string>
     <string name="delete_folder_title">Delete \"%1$s\"?</string>
-    <string name="delete_folder_message">Its notes and their reminders are deleted too.</string>
 
     <!-- Notes -->
     <plurals name="note_count">
@@ -319,4 +318,108 @@
         <item>500</item>
         <item>800</item>
     </string-array>
+
+    <!-- Place + time window reminders -->
+    <string name="time_window_title">Active time window</string>
+    <string name="time_window_button">Time window</string>
+    <string name="time_window_any_time">Any time</string>
+    <string name="time_window_row_label">Active window: %1$s</string>
+    <string name="time_window_hours_label">Active hours (long-press a button to clear)</string>
+    <string name="time_window_from_any">From: Any</string>
+    <string name="time_window_until_any">Until: Any</string>
+    <string name="time_window_from_value">From %1$s</string>
+    <string name="time_window_until_value">Until %1$s</string>
+    <string name="time_window_days_label">Active days</string>
+    <string name="time_window_every_day">Every day</string>
+    <string name="time_window_weekdays">Weekdays</string>
+    <string name="time_window_weekends">Weekends</string>
+    <string name="time_window_after">After %1$s</string>
+    <string name="time_window_before">Before %1$s</string>
+    <string name="time_window_range">%1$s–%2$s</string>
+    <string name="time_window_dash">–</string>
+    <string name="time_window_clear">Any time</string>
+
+    <!-- Safer folder & note management, Trash, Pin & Sort -->
+    <string name="rename_folder">Rename folder</string>
+    <string name="rename_folder_title">Rename folder</string>
+    <string name="delete_folder">Delete folder</string>
+    <string name="delete_folder_options_message">What should happen to the notes in \"%1$s\"?</string>
+    <string name="move_notes_to_unclassified">Move notes to Unclassified</string>
+    <string name="move_notes_to_trash">Move notes to Trash</string>
+    <string name="folder_renamed">Folder renamed.</string>
+    <string name="folder_deleted_notes_moved">Folder deleted. Notes moved to Unclassified.</string>
+    <string name="folder_deleted_notes_trashed">Folder deleted. Notes moved to Trash.</string>
+    <string name="pin_note">Pin to top</string>
+    <string name="unpin_note">Unpin</string>
+    <string name="note_pinned">Pinned to top.</string>
+    <string name="note_unpinned">Unpinned.</string>
+    <string name="pinned_indicator">Pinned</string>
+    <string name="sort_notes">Sort</string>
+    <string name="sort_recently_edited">Recently edited</string>
+    <string name="sort_title_az">Title (A–Z)</string>
+    <string name="sort_date_created">Date created</string>
+    <string name="trash">Trash</string>
+    <plurals name="trash_count_label">
+        <item quantity="one">Trash (%d)</item>
+        <item quantity="other">Trash (%d)</item>
+    </plurals>
+    <string name="trash_banner_subtitle">Deleted notes stay for 30 days</string>
+    <string name="trash_empty">Trash is empty.</string>
+    <string name="trash_item_deleted">Deleted %1$s · Auto-deletes after 30 days</string>
+    <string name="moved_to_trash">Moved to Trash.</string>
+    <string name="undo">Undo</string>
+    <string name="restore_note">Restore</string>
+    <string name="note_restored">Note restored.</string>
+    <string name="delete_permanently">Delete permanently</string>
+    <string name="empty_trash">Empty trash</string>
+    <string name="empty_trash_title">Empty trash?</string>
+    <string name="empty_trash_message">All trashed notes and their reminders will be permanently deleted.</string>
+    <string name="trash_emptied">Trash emptied.</string>
+
+    <!-- History actions -->
+    <string name="clear_history">Clear history</string>
+    <string name="clear_history_title">Clear reminder history?</string>
+    <string name="clear_history_message">Past fired reminders will be removed. Your notes and upcoming reminders are kept.</string>
+    <string name="history_cleared">History cleared.</string>
+    <string name="remind_again">Remind again</string>
+    <string name="remove_from_history">Remove from history</string>
+
+    <!-- Upgraded Make Note start tab -->
+    <string name="quick_pill_time">Time</string>
+    <string name="quick_pill_place">Place</string>
+    <string name="quick_pill_nearby">Nearby</string>
+    <string name="note_and_reminder_saved">Note and reminder saved.</string>
+
+    <!-- Shortcuts, Quick Settings tile, Widgets -->
+    <string name="shortcut_quick_add_short">Quick add</string>
+    <string name="shortcut_quick_add_long">Voice or typed quick add</string>
+    <string name="shortcut_new_note_short">New note</string>
+    <string name="shortcut_new_note_long">Write a new note</string>
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search notes</string>
+    <string name="tile_quick_add_label">Quick Add</string>
+    <string name="widget_quick_add_name">Quick Add</string>
+    <string name="widget_quick_add_description">One-tap voice/typed Quick Add, New Note, and Search</string>
+    <string name="widget_reminders_name">Upcoming Reminders</string>
+    <string name="widget_reminders_description">Shows your waiting time, place, and nearby reminders</string>
+    <string name="widget_upcoming_title">Upcoming reminders</string>
+    <string name="widget_no_reminders">No upcoming reminders</string>
+    <string name="widget_tap_to_quick_add">Quick add a note or reminder…</string>
+
+    <!-- Backup & Export/Import -->
+    <string name="settings_category_backup">Backup &amp; export</string>
+    <string name="settings_export_backup">Export full backup (JSON)</string>
+    <string name="settings_export_backup_summary">Folders, notes, saved places, and reminders</string>
+    <string name="settings_import_backup">Import backup (JSON)</string>
+    <string name="settings_import_backup_summary">Restore from a Quick Notes backup file</string>
+    <string name="settings_export_markdown">Export notes as Markdown (.zip)</string>
+    <string name="settings_export_markdown_summary">Plain Markdown files grouped by folder</string>
+    <string name="backup_export_success">Backup saved (%1$d notes, %2$d reminders).</string>
+    <string name="backup_markdown_success">Exported %1$d notes as Markdown.</string>
+    <string name="backup_import_confirm_title">Import backup?</string>
+    <string name="backup_import_confirm_message">Found %1$d folders, %2$d notes, %3$d saved places, and %4$d reminders. New items will be added without overwriting existing ones.</string>
+    <string name="backup_import_button">Import</string>
+    <string name="backup_import_success">Imported %1$d notes, %2$d reminders, %3$d saved places.</string>
+    <string name="backup_failed">Could not complete backup operation.</string>
+    <string name="backup_invalid_file">This file is not a valid Quick Notes backup.</string>
 </resources>

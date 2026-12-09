@@ -25,12 +25,20 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.myapp.quicknotes.QuickNotesApp;
 import com.myapp.quicknotes.R;
+import com.myapp.quicknotes.data.Folder;
 import com.myapp.quicknotes.databinding.ActivityMainBinding;
 import com.myapp.quicknotes.places.SharedTextParser;
 import com.myapp.quicknotes.ui.editor.NoteEditorViewModel;
 
 // The app's only activity. It owns the toolbar; every screen is a fragment in the navigation graph.
 public class MainActivity extends AppCompatActivity {
+    public static final String ACTION_QUICK_ADD = "com.myapp.quicknotes.ACTION_QUICK_ADD";
+    public static final String ACTION_NEW_NOTE = "com.myapp.quicknotes.ACTION_NEW_NOTE";
+    public static final String ACTION_SEARCH = "com.myapp.quicknotes.ACTION_SEARCH";
+    public static final String ACTION_REMINDERS = "com.myapp.quicknotes.ACTION_REMINDERS";
+    public static final String ACTION_OPEN_NOTE = "com.myapp.quicknotes.ACTION_OPEN_NOTE";
+    public static final String EXTRA_NOTE_ID = "com.myapp.quicknotes.EXTRA_NOTE_ID";
+
     private NavController navController;
 
     @Override
@@ -87,7 +95,7 @@ public class MainActivity extends AppCompatActivity {
                 (controller, destination, arguments) -> invalidateMenu());
 
         if (savedInstanceState == null) {
-            handleShareIntent(getIntent());
+            handleLaunchIntent(getIntent());
         }
     }
 
@@ -95,14 +103,59 @@ public class MainActivity extends AppCompatActivity {
     protected void onNewIntent(@NonNull Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        handleShareIntent(intent);
+        handleLaunchIntent(intent);
+    }
+
+    private void handleLaunchIntent(Intent intent) {
+        if (intent == null || intent.getAction() == null) {
+            return;
+        }
+        String action = intent.getAction();
+        if (Intent.ACTION_SEND.equals(action) && "text/plain".equals(intent.getType())) {
+            handleShareIntent(intent);
+            return;
+        }
+        // Clear custom launch actions so a configuration change does not re-navigate.
+        switch (action) {
+            case ACTION_QUICK_ADD:
+                intent.setAction(Intent.ACTION_MAIN);
+                navigateTop(R.id.quickAddFragment, null);
+                break;
+            case ACTION_NEW_NOTE:
+                intent.setAction(Intent.ACTION_MAIN);
+                navigateTop(R.id.noteEditorFragment,
+                        NoteEditorViewModel.args(0, Folder.DEFAULT_ID));
+                break;
+            case ACTION_SEARCH:
+                intent.setAction(Intent.ACTION_MAIN);
+                navigateTop(R.id.searchFragment, null);
+                break;
+            case ACTION_REMINDERS:
+                intent.setAction(Intent.ACTION_MAIN);
+                navigateTop(R.id.remindersFragment, null);
+                break;
+            case ACTION_OPEN_NOTE:
+                long noteId = intent.getLongExtra(EXTRA_NOTE_ID, 0);
+                intent.setAction(Intent.ACTION_MAIN);
+                if (noteId > 0) {
+                    navigateTop(R.id.noteEditorFragment,
+                            NoteEditorViewModel.args(noteId, Folder.DEFAULT_ID));
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void navigateTop(int destinationId, Bundle args) {
+        NavDestination current = navController.getCurrentDestination();
+        if (current != null && current.getId() == destinationId && args == null) {
+            return;
+        }
+        navController.navigate(destinationId, args);
     }
 
     private void handleShareIntent(Intent intent) {
-        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())
-                || !"text/plain".equals(intent.getType())) {
-            return;
-        }
         String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
         String text = intent.getStringExtra(Intent.EXTRA_TEXT);
         if ((subject == null || subject.trim().isEmpty())

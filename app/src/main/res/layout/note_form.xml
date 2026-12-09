@@ -93,6 +93,22 @@
                 app:singleLine="true" />
         </HorizontalScrollView>
 
+        <!-- Quick Time / Place / Nearby reminder pills on the "Make Note" start tab. -->
+        <HorizontalScrollView
+            android:id="@+id/quick_reminder_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/quick_reminder_chips"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:singleLine="true" />
+        </HorizontalScrollView>
+
         <com.google.android.material.divider.MaterialDivider
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

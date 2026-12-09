@@ -27,9 +27,12 @@ import com.myapp.quicknotes.data.Folder;
 import com.myapp.quicknotes.data.Reminder;
 import com.myapp.quicknotes.data.ReminderType;
 import com.myapp.quicknotes.data.ReminderWithNote;
+import com.myapp.quicknotes.data.Repeat;
 import com.myapp.quicknotes.databinding.FragmentRemindersBinding;
 import com.myapp.quicknotes.reminders.ReminderHealth;
+import com.myapp.quicknotes.ui.common.Formats;
 import com.myapp.quicknotes.ui.common.NearbyKindsPicker;
+import com.myapp.quicknotes.ui.common.ReminderText;
 import com.myapp.quicknotes.ui.common.ReminderTimePicker;
 import com.myapp.quicknotes.ui.common.Screens;
 import com.myapp.quicknotes.ui.editor.NoteEditorViewModel;
@@ -51,6 +54,7 @@ public class RemindersFragment extends Fragment {
     private FragmentRemindersBinding binding;
     private RemindersViewModel viewModel;
     private List<ReminderWithNote> latestUpcoming = new ArrayList<>();
+    private boolean hasHistoryItems;
     @Nullable
     private ReminderHealth.Issue currentIssue;
 
@@ -74,6 +78,7 @@ public class RemindersFragment extends Fragment {
             public void onTabSelected(TabLayout.Tab tab) {
                 viewModel.setShowingHistory(tab.getPosition() == TAB_HISTORY);
                 updateBanners();
+                requireActivity().invalidateMenu();
             }
 
             @Override
@@ -101,6 +106,10 @@ public class RemindersFragment extends Fragment {
         });
         viewModel.getReminders().observe(getViewLifecycleOwner(), reminders -> {
             adapter.submitList(reminders);
+            if (viewModel.isShowingHistory()) {
+                hasHistoryItems = !reminders.isEmpty();
+                requireActivity().invalidateMenu();
+            }
             binding.emptyText.setText(viewModel.isShowingHistory()
                     ? R.string.no_history : R.string.no_reminders);
             binding.emptyState.setVisibility(reminders.isEmpty() ? View.VISIBLE : View.GONE);
@@ -113,10 +122,22 @@ public class RemindersFragment extends Fragment {
             }
 
             @Override
+            public void onPrepareMenu(@NonNull Menu menu) {
+                MenuItem clear = menu.findItem(R.id.action_clear_history);
+                if (clear != null) {
+                    clear.setVisible(viewModel.isShowingHistory() && hasHistoryItems);
+                }
+            }
+
+            @Override
             public boolean onMenuItemSelected(@NonNull MenuItem item) {
                 if (item.getItemId() == R.id.action_errands_map) {
                     Screens.open(RemindersFragment.this, R.id.remindersFragment,
                             R.id.errandsMapFragment, null);
+                    return true;
+                }
+                if (item.getItemId() == R.id.action_clear_history) {
+                    confirmClearHistory();
                     return true;
                 }
                 return false;
@@ -221,7 +242,7 @@ public class RemindersFragment extends Fragment {
 
     private void onReminderTapped(ReminderWithNote item) {
         if (item.getReminder().hasFired()) {
-            openNote(item);
+            showHistoryActions(item);
             return;
         }
         // A nearby reminder waits until it is put away, which can be done from here too.
@@ -245,13 +266,72 @@ public class RemindersFragment extends Fragment {
                 .show();
     }
 
+    private void showHistoryActions(ReminderWithNote item) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(item.getNoteTitle())
+                .setItems(new CharSequence[]{
+                                getString(R.string.remind_again),
+                                getString(R.string.open_note),
+                                getString(R.string.remove_from_history)},
+                        (dialog, which) -> {
+                            if (which == 0) {
+                                remindAgain(item.getReminder());
+                            } else if (which == 1) {
+                                openNote(item);
+                            } else {
+                                confirmDelete(item);
+                            }
+                        })
+                .show();
+    }
+
+    private void remindAgain(Reminder past) {
+        if (past.getType() == ReminderType.TIME) {
+            ReminderTimePicker.showForNewReminder(requireContext(),
+                    (triggerAt, repeat, repeatDays) -> {
+                        viewModel.addTimeReminder(past.getNoteId(), triggerAt, repeat, repeatDays);
+                        String message = repeat == Repeat.NONE
+                                ? getString(R.string.reminder_set, Formats.dateTime(triggerAt))
+                                : getString(R.string.reminder_set_repeating,
+                                Formats.dateTime(triggerAt),
+                                ReminderText.repeatLabel(requireContext(), repeat, repeatDays));
+                        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                    });
+        } else if (past.getType() == ReminderType.NEARBY) {
+            NearbyKindsPicker.show(requireContext(), past.getKinds(), R.string.set_reminder,
+                    past.getTimeWindow(), (kinds, window) -> {
+                        viewModel.addNearbyReminder(past.getNoteId(), kinds, window);
+                        Toast.makeText(requireContext(),
+                                getString(R.string.nearby_reminder_set,
+                                        Formats.kinds(requireContext(), kinds)),
+                                Toast.LENGTH_LONG).show();
+                    });
+        } else {
+            Screens.open(this, R.id.remindersFragment, R.id.placePickerFragment,
+                    PlacePickerViewModel.argsForCopy(past));
+        }
+    }
+
+    private void confirmClearHistory() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.clear_history_title)
+                .setMessage(R.string.clear_history_message)
+                .setPositiveButton(R.string.clear_history, (dialog, which) -> {
+                    viewModel.clearHistory();
+                    Toast.makeText(requireContext(), R.string.history_cleared,
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     // A time reminder is changed through the same questions that set it; a location
     // reminder goes back to the map; a nearby one shows its kinds of place again.
     private void edit(Reminder reminder) {
         if (reminder.getType() == ReminderType.NEARBY) {
             NearbyKindsPicker.show(requireContext(), reminder.getKinds(), R.string.save_changes,
-                    kinds -> {
-                        viewModel.changeKinds(reminder, kinds);
+                    reminder.getTimeWindow(), (kinds, window) -> {
+                        viewModel.changeKinds(reminder, kinds, window);
                         Toast.makeText(requireContext(), R.string.reminder_updated,
                                 Toast.LENGTH_SHORT).show();
                     });

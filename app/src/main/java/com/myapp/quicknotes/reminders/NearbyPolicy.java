@@ -106,6 +106,9 @@ public final class NearbyPolicy {
         Map<Long, Set<String>> skipped = skippedPlaces(history);
         Map<Long, Long> lastAlerts = lastAlerts(history);
         for (Reminder reminder : waiting) {
+            if (!reminder.isWithinWindow(localNow)) {
+                continue;
+            }
             Long last = lastAlerts.get(reminder.getId());
             if (last != null && now - last < quietMillis) {
                 continue;

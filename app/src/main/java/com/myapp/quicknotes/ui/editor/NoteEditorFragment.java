@@ -41,6 +41,7 @@ import com.myapp.quicknotes.data.Note;
 import com.myapp.quicknotes.data.Reminder;
 import com.myapp.quicknotes.data.ReminderType;
 import com.myapp.quicknotes.data.Repeat;
+import com.myapp.quicknotes.data.TimeWindow;
 import com.myapp.quicknotes.databinding.ItemChecklistRowBinding;
 import com.myapp.quicknotes.databinding.NoteFormBinding;
 import com.myapp.quicknotes.places.ErrandGuess;
@@ -398,8 +399,9 @@ public class NoteEditorFragment extends Fragment {
     private void editReminder(Reminder reminder) {
         if (reminder.getType() == ReminderType.NEARBY) {
             NearbyKindsPicker.show(requireContext(), reminder.getKinds(), R.string.save_changes,
-                    kinds -> {
-                        viewModel.changeKinds(reminder, kinds);
+                    reminder.getTimeWindow(),
+                    (kinds, window) -> {
+                        viewModel.changeKinds(reminder, kinds, window);
                         Toast.makeText(requireContext(), R.string.reminder_updated,
                                 Toast.LENGTH_SHORT).show();
                     });
@@ -592,6 +594,8 @@ public class NoteEditorFragment extends Fragment {
                 .setMessage(R.string.delete_note_message)
                 .setPositiveButton(R.string.delete, (dialog, which) -> {
                     viewModel.delete();
+                    Toast.makeText(requireContext(), R.string.moved_to_trash, Toast.LENGTH_SHORT)
+                            .show();
                     close();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -649,8 +653,9 @@ public class NoteEditorFragment extends Fragment {
             return;
         }
         NearbyKindsPicker.show(requireContext(),
-                ErrandGuess.kindsFor(title() + " " + content()), kinds -> {
-                    viewModel.addNearbyReminder(kinds);
+                ErrandGuess.kindsFor(title() + " " + content()), R.string.set_reminder,
+                TimeWindow.NONE, (kinds, window) -> {
+                    viewModel.addNearbyReminder(kinds, window);
                     Toast.makeText(requireContext(), nearbyReminderSetMessage(kinds),
                             Toast.LENGTH_LONG).show();
                 });

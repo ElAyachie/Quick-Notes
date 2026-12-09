@@ -14,6 +14,7 @@ import com.myapp.quicknotes.data.Reminder;
 import com.myapp.quicknotes.data.ReminderRepository;
 import com.myapp.quicknotes.data.ReminderWithNote;
 import com.myapp.quicknotes.data.Repeat;
+import com.myapp.quicknotes.data.TimeWindow;
 import com.myapp.quicknotes.reminders.ReminderHealth;
 import com.myapp.quicknotes.reminders.ReminderNotifier;
 import com.myapp.quicknotes.reminders.ReminderScheduler;
@@ -77,8 +78,16 @@ public class RemindersViewModel extends AndroidViewModel {
         reminders.updateReminder(reminder.rescheduled(triggerAt, repeat, repeatDays));
     }
 
-    public void changeKinds(Reminder reminder, List<String> kinds) {
-        reminders.updateReminder(reminder.withKinds(kinds));
+    public void changeKinds(Reminder reminder, List<String> kinds, TimeWindow window) {
+        reminders.updateReminder(reminder.withKinds(kinds, window));
+    }
+
+    public void addTimeReminder(long noteId, long triggerAt, Repeat repeat, int repeatDays) {
+        reminders.addTimeReminder(noteId, triggerAt, repeat, repeatDays);
+    }
+
+    public void addNearbyReminder(long noteId, List<String> kinds, TimeWindow window) {
+        reminders.addNearbyReminder(noteId, kinds, window);
     }
 
     public void markNearbyDone(Reminder reminder) {
@@ -87,5 +96,9 @@ public class RemindersViewModel extends AndroidViewModel {
 
     public void deleteReminder(Reminder reminder) {
         reminders.deleteReminder(reminder);
+    }
+
+    public void clearHistory() {
+        reminders.clearHistory();
     }
 }

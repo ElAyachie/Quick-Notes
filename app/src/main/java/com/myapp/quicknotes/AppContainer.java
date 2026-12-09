@@ -5,6 +5,7 @@ import android.content.pm.PackageManager;
 
 import androidx.core.content.pm.PackageInfoCompat;
 
+import com.myapp.quicknotes.backup.BackupRepository;
 import com.myapp.quicknotes.data.AppDatabase;
 import com.myapp.quicknotes.data.FolderRepository;
 import com.myapp.quicknotes.data.NoteRepository;
@@ -26,6 +27,7 @@ import com.myapp.quicknotes.search.UniversalSentenceEncoder;
 // Builds the app's long-lived objects once and hands them to whoever needs them.
 public class AppContainer {
     private final AppExecutors executors = new AppExecutors();
+    private final AppDatabase database;
     private final ReminderScheduler reminderScheduler;
     private final ReminderNotifier reminderNotifier;
     private final FolderRepository folderRepository;
@@ -38,11 +40,14 @@ public class AppContainer {
     private final PlaceSearchRepository placeSearchRepository;
     private final NearbyWatcher nearbyWatcher;
     private final com.myapp.quicknotes.data.KindPlaceDao kindPlaceDao;
+    private final BackupRepository backupRepository;
 
     AppContainer(Context appContext) {
-        AppDatabase database = AppDatabase.create(appContext);
+        database = AppDatabase.create(appContext);
         reminderScheduler = new ReminderScheduler(appContext);
         reminderNotifier = new ReminderNotifier(appContext);
+        Runnable refreshWidgets = () ->
+                com.myapp.quicknotes.widget.RemindersWidgetProvider.notifyDataChanged(appContext);
         OverpassClient overpass = new OverpassClient();
         nearbyPlacesRepository = new NearbyPlacesRepository(
                 database.placeDao(), database.reminderDao(), overpass, executors);
@@ -52,20 +57,22 @@ public class AppContainer {
                 kindPlaceDao, database.savedPlaceDao(),
                 kindPlacesRepository, reminderNotifier);
         folderRepository = new FolderRepository(
-                database.folderDao(), database.reminderDao(), reminderScheduler, nearbyWatcher,
-                executors);
+                database.folderDao(), database.noteDao(), database.reminderDao(),
+                reminderScheduler, nearbyWatcher, executors, refreshWidgets);
         searchRepository = new SearchRepository(database.searchDao(),
                 new CrashGuardedEmbedder(new UniversalSentenceEncoder(appContext), appContext,
                         appVersion(appContext)),
                 executors);
         noteRepository = new NoteRepository(database.noteDao(), database.reminderDao(),
-                reminderScheduler, nearbyWatcher, searchRepository, executors);
+                reminderScheduler, nearbyWatcher, searchRepository, executors, refreshWidgets);
         reminderRepository = new ReminderRepository(
                 database.reminderDao(), database.noteDao(), reminderScheduler, reminderNotifier,
-                nearbyPlacesRepository, nearbyWatcher, executors);
+                nearbyPlacesRepository, nearbyWatcher, executors, refreshWidgets);
         savedPlaceRepository = new SavedPlaceRepository(database.savedPlaceDao(), executors);
         placeSearchRepository = new PlaceSearchRepository(
                 new GooglePlacesClient(appContext), new PhotonClient(), executors);
+        backupRepository = new BackupRepository(database, reminderRepository, searchRepository,
+                executors);
     }
 
     private static long appVersion(Context context) {
@@ -79,6 +86,10 @@ public class AppContainer {
 
     public AppExecutors executors() {
         return executors;
+    }
+
+    public AppDatabase database() {
+        return database;
     }
 
     public ReminderScheduler reminderScheduler() {
@@ -127,5 +138,9 @@ public class AppContainer {
 
     public NearbyWatcher nearbyWatcher() {
         return nearbyWatcher;
+    }
+
+    public BackupRepository backupRepository() {
+        return backupRepository;
     }
 }
