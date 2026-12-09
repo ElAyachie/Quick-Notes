@@ -118,6 +118,13 @@ public final class ReminderMatcher {
                                       List<String> terms) {
         List<Match> matches = new ArrayList<>();
         for (Reminder reminder : reminders) {
+            if (reminder.getType() == ReminderType.NEARBY) {
+                Match nearbyMatch = matchNearby(reminder, terms);
+                if (nearbyMatch != null) {
+                    matches.add(nearbyMatch);
+                }
+                continue;
+            }
             if (reminder.getType() != ReminderType.LOCATION) {
                 continue;
             }
@@ -210,6 +217,35 @@ public final class ReminderMatcher {
             words.removeIf(PlaceKinds::isStreetWord);
         }
         return words;
+    }
+
+    // A nearby reminder explicitly names the kinds of place it waits for ("pharmacy", "gift shop").
+    // Every qualifying term must match one of its chosen kinds (or a synonym such as "drugstore"),
+    // so "gift for Mom" doesn't match an unrelated gift-shop reminder.
+    @Nullable
+    private static Match matchNearby(Reminder reminder, List<String> terms) {
+        List<String> kinds = reminder.getKinds();
+        if (kinds.isEmpty()) {
+            return null;
+        }
+        int score = 0;
+        for (String term : terms) {
+            if (term.length() < 3 && !term.chars().allMatch(Character::isDigit)) {
+                continue;
+            }
+            boolean matched = false;
+            for (String kind : kinds) {
+                if (matchesKind(kind, term)) {
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched) {
+                return null;
+            }
+            score += 3;
+        }
+        return score > 0 ? new Match(reminder, null, null, false, score, 0) : null;
     }
 
     private static boolean matchesKind(String kind, String term) {

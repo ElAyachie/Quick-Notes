@@ -247,7 +247,7 @@ public class QuickAddFragment extends Fragment {
                 binding.confirmButton.setOnClickListener(button ->
                         whenNotificationsAsked(locationForNearby::start));
                 showChange(R.string.quick_add_change_kinds, () -> NearbyKindsPicker.show(
-                        requireContext(), state.kinds, viewModel::setKinds));
+                        requireContext(), state.kinds, android.R.string.ok, viewModel::setKinds));
                 break;
             default:
                 binding.triggerIcon.setImageResource(R.drawable.ic_place);
@@ -330,6 +330,9 @@ public class QuickAddFragment extends Fragment {
         QuickAddViewModel.State state = viewModel.getState().getValue();
         if (state != null && state.place != null) {
             return state.place.getName();
+        }
+        if (state != null && !state.kinds.isEmpty()) {
+            return Formats.capitalized(Formats.kinds(requireContext(), state.kinds));
         }
         return getString(R.string.quick_add_untitled);
     }

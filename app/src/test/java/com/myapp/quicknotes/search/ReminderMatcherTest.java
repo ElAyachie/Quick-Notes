@@ -219,4 +219,28 @@ public class ReminderMatcherTest {
         assertEquals(2, ReminderMatcher.byPlace(both, new HashMap<>(),
                 KeywordScorer.terms("market")).get(0).noteId);
     }
+
+    @Test
+    public void nearbyRemindersMatchTheirChosenKindsAndSynonyms() {
+        Reminder nearby = Reminder.nearAny(1, Arrays.asList("pharmacy", "gift shop")).withId(10);
+        List<Reminder> reminders = Collections.singletonList(nearby);
+
+        List<ReminderMatcher.Match> byKind = ReminderMatcher.byPlace(reminders, new HashMap<>(),
+                KeywordScorer.terms("pharmacy"));
+        assertEquals(1, byKind.size());
+        assertNull(byKind.get(0).nearbyName);
+        assertFalse(byKind.get(0).byKindOnly);
+
+        // Synonyms and multi-word kinds work too.
+        assertEquals(1, ReminderMatcher.byPlace(reminders, new HashMap<>(),
+                KeywordScorer.terms("drugstore")).size());
+        assertEquals(1, ReminderMatcher.byPlace(reminders, new HashMap<>(),
+                KeywordScorer.terms("gift shop")).size());
+
+        // Unrelated words alongside a kind word don't match.
+        assertEquals(0, ReminderMatcher.byPlace(reminders, new HashMap<>(),
+                KeywordScorer.terms("gift for Mom")).size());
+        assertEquals(0, ReminderMatcher.byPlace(reminders, new HashMap<>(),
+                KeywordScorer.terms("bakery")).size());
+    }
 }

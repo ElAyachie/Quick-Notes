@@ -3,6 +3,7 @@ package com.myapp.quicknotes.data;
 import androidx.lifecycle.LiveData;
 
 import com.myapp.quicknotes.AppExecutors;
+import com.myapp.quicknotes.reminders.NearbyWatcher;
 import com.myapp.quicknotes.reminders.ReminderScheduler;
 
 import java.util.List;
@@ -12,13 +13,16 @@ public class FolderRepository {
     private final FolderDao folderDao;
     private final ReminderDao reminderDao;
     private final ReminderScheduler scheduler;
+    private final NearbyWatcher nearbyWatcher;
     private final AppExecutors executors;
 
     public FolderRepository(FolderDao folderDao, ReminderDao reminderDao,
-                            ReminderScheduler scheduler, AppExecutors executors) {
+                            ReminderScheduler scheduler, NearbyWatcher nearbyWatcher,
+                            AppExecutors executors) {
         this.folderDao = folderDao;
         this.reminderDao = reminderDao;
         this.scheduler = scheduler;
+        this.nearbyWatcher = nearbyWatcher;
         this.executors = executors;
     }
 
@@ -47,10 +51,17 @@ public class FolderRepository {
             return;
         }
         executors.io().execute(() -> {
+            boolean hadNearby = false;
             for (Reminder reminder : reminderDao.getForFolder(folder.getId())) {
                 scheduler.cancel(reminder);
+                if (reminder.getType() == ReminderType.NEARBY && !reminder.hasFired()) {
+                    hadNearby = true;
+                }
             }
             folderDao.deleteById(folder.getId());
+            if (hadNearby) {
+                nearbyWatcher.requestRefresh(null, false);
+            }
         });
     }
 }

@@ -16,6 +16,12 @@ A note-taking app for Android whose notes can remind you of themselves.
   (100 m to 2 km); the note is shown when you arrive, or when you leave, even if the app
   is closed. An arriving reminder set while you are already at the place waits for your
   next visit. It can fire once, or every time.
+- **Nearby reminders** — remind you near *any* place of chosen kinds (pharmacy, gift shop,
+  supermarket, and about 35 others) while you're out, until you mark it done. Uses rolling
+  geofences on the nearest places from OpenStreetMap, skipping places behind you while
+  driving, closed places (from opening hours), places near your saved "Home", and any
+  place dismissed with "Not this one", with a two-hour quiet period after each alert.
+  When set from a note, kinds matching the note's text come pre-selected.
 - **Snooze** — a reminder's notification has "Done", "In 10 min" and "In 1 hour" buttons,
   so it can be put off without opening the app.
 - **Search** — across all folders, by words and by meaning: "doctor" finds a note about a
@@ -32,7 +38,8 @@ A note-taking app for Android whose notes can remind you of themselves.
   rename or remove it.
 - **Quick add, by voice or typing** — the microphone in the toolbar takes a whole request:
   "Set me a location reminder for Walgreens to grab medicine and milk", "Remind me tomorrow at
-  9am to call the dentist", "Every Monday at 7pm take out the trash". The app shows what it
+  9am to call the dentist", "Every Monday at 7pm take out the trash", "Remind me to get a gift
+  for Sara when I'm near a gift shop". The app shows what it
   understood (the note, and when or where), finds the place nearest you, and saves nothing until
   you confirm. It reads common English phrasings on the phone; anything it can't place or time
   can be picked on the map or the clock.
@@ -60,10 +67,10 @@ Java, XML layouts, a single activity. Everything lives under
 
 | Package | What's in it |
 |---|---|
-| `data` | The Room database: `Folder`, `Note` and `Reminder` tables, the search tables (`NoteChunk`, `NoteFts`), the nearby-place tables (`PlaceLookup`, `NearbyPlace`), the user's `SavedPlace`s, their DAOs, and one repository per table. Repositories are the only way the rest of the app touches data. |
-| `reminders` | `ReminderScheduler` hands a reminder to the system: an alarm for a time, a geofence (Google Play services) for a place. `ReminderAlarmReceiver` and `GeofenceReceiver` run when one comes due, `ReminderNotifier` shows the notification, `ReminderActionReceiver` handles the notification's buttons, `ReminderRestoreReceiver` re-schedules everything after a reboot or app update. |
+| `data` | The Room database: `Folder`, `Note` and `Reminder` tables, the search tables (`NoteChunk`, `NoteFts`), the nearby-place tables (`PlaceLookup`, `NearbyPlace`), the nearby-reminder tables (`KindLookup`, `KindPlace`, `NearbyAlert`), the user's `SavedPlace`s, their DAOs, and one repository per table. Repositories are the only way the rest of the app touches data. |
+| `reminders` | `ReminderScheduler` hands a reminder to the system: an alarm for a time, a geofence (Google Play services) for a place. `NearbyWatcher`, `NearbyPolicy` and `NearbyRefreshJob` manage rolling geofences and filtering for nearby reminders. `ReminderAlarmReceiver` and `GeofenceReceiver` run when one comes due, `ReminderNotifier` shows the notification, `ReminderActionReceiver` handles the notification's buttons, `ReminderRestoreReceiver` re-schedules everything after a reboot or app update. |
 | `search` | Search by meaning, by words and by reminders: splitting notes into passages, the on-device embedding model, reading times in a query, matching reminders, ranking and merging. See [How search works](#how-search-works). |
-| `places` | Looking up what is near a location reminder's place on OpenStreetMap, and searching for a place by name or address for the place picker (`PlaceSearchRepository`: Google Places, with OpenStreetMap's Photon when Google fails). |
+| `places` | Looking up what is near a location reminder's place and where places of chosen kinds are per map tile on OpenStreetMap, guessing errand kinds from note text, checking opening hours, and searching for a place by name or address for the place picker (`PlaceSearchRepository`: Google Places, with OpenStreetMap's Photon when Google fails). |
 | `command` | Reading a spoken or typed request into a note and reminder: `RuleCommandReader` (patterns, English) behind the `CommandReader` interface, with `SpokenTime` for times. |
 | `ui` | `MainActivity` owns the toolbar; each screen is a fragment with a view model (`home`, `notes`, `editor`, `placepicker`, `quickadd`, `reminders`, `search`, `settings`). Screens are wired together in `res/navigation/nav_graph.xml`. |
 | (root) | `QuickNotesApp` and `AppContainer` build the database, repositories and reminder classes once and share them. |
@@ -98,7 +105,9 @@ containing the query's words, ignoring case and accents and leaving out common w
   the weekend, a month, a date like "Oct 30", optionally with morning, afternoon, evening or
   night. A time reminder due within one matches, and a repeating one counts on every day it
   repeats, so "Friday" finds a reminder set for Mon, Wed, Fri.
-- *Places.* A location reminder matches by the name you gave its place, or by what is near it.
+- *Places.* A location reminder matches by the name you gave its place, or by what is near it,
+  and a nearby reminder matches by its chosen kinds of place and their synonyms ("drugstore"
+  finds a reminder set for any pharmacy).
   When a location reminder is set, the app asks OpenStreetMap what is within its circle (up to
   500 m from the pin): the nearest 40 named shops, schools, landmarks and the like, 8 streets,
   and the neighbourhood. "Target" finds a reminder next to a Target; "pharmacy" or "drugstore"
@@ -155,13 +164,16 @@ two.
 
 ### Privacy and size
 
-Note text never leaves the phone. Two things do go over the network:
+Note text never leaves the phone. Three things do go over the network:
 
 - When a location reminder is set, its place's coordinates and radius are sent to
   OpenStreetMap's public [Overpass](https://wiki.openstreetmap.org/wiki/Overpass_API) servers
-  to find what is nearby: once per place, and again only if the place moves. The servers are
-  free and need no key, but can be slow; a lookup that fails is tried again at the next start.
-  Place data is © OpenStreetMap contributors, credited on the search screen when it is shown.
+  to find what is nearby: once per place, and again only if the place moves. For nearby
+  reminders, only the bounding box of surrounding 0.05° map tiles (never your exact position)
+  and the chosen place kinds are sent to Overpass, and cached locally for 30 days. The servers
+  are free and need no key, but can be slow; a lookup that fails is tried again later.
+  Place data is © OpenStreetMap contributors, credited on the search screen and in nearby
+  notifications.
 - What is typed into the place picker's search box is sent, with the area the map shows and
   the phone's position (for distances), to Google's Places API, or to komoot's
   [Photon](https://photon.komoot.io) server when Google can't answer. Each list of results

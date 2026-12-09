@@ -72,6 +72,10 @@ public final class ReminderText {
                     : context.getString(R.string.trigger_with_repeat, when,
                     repeatLabel(context, reminder.getRepeat(), reminder.getRepeatDays()));
         }
+        if (reminder.getType() == ReminderType.NEARBY) {
+            return context.getString(R.string.search_reason_nearby,
+                    Formats.kinds(context, reminder.getKinds()));
+        }
         boolean leaving = reminder.getPlaceTrigger() == PlaceTrigger.LEAVING;
         String named = reminder.getPlaceName();
         String nearby = match.nearbyName;

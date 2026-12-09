@@ -3,6 +3,7 @@ package com.myapp.quicknotes.data;
 import androidx.lifecycle.LiveData;
 
 import com.myapp.quicknotes.AppExecutors;
+import com.myapp.quicknotes.reminders.NearbyWatcher;
 import com.myapp.quicknotes.reminders.ReminderScheduler;
 import com.myapp.quicknotes.search.SearchRepository;
 
@@ -13,14 +14,17 @@ public class NoteRepository {
     private final NoteDao noteDao;
     private final ReminderDao reminderDao;
     private final ReminderScheduler scheduler;
+    private final NearbyWatcher nearbyWatcher;
     private final SearchRepository search;
     private final AppExecutors executors;
 
     public NoteRepository(NoteDao noteDao, ReminderDao reminderDao, ReminderScheduler scheduler,
-                          SearchRepository search, AppExecutors executors) {
+                          NearbyWatcher nearbyWatcher, SearchRepository search,
+                          AppExecutors executors) {
         this.noteDao = noteDao;
         this.reminderDao = reminderDao;
         this.scheduler = scheduler;
+        this.nearbyWatcher = nearbyWatcher;
         this.search = search;
         this.executors = executors;
     }
@@ -54,10 +58,17 @@ public class NoteRepository {
 
     public void deleteNote(long noteId) {
         executors.io().execute(() -> {
+            boolean hadNearby = false;
             for (Reminder reminder : reminderDao.getForNote(noteId)) {
                 scheduler.cancel(reminder);
+                if (reminder.getType() == ReminderType.NEARBY && !reminder.hasFired()) {
+                    hadNearby = true;
+                }
             }
             noteDao.deleteById(noteId);
+            if (hadNearby) {
+                nearbyWatcher.requestRefresh(null, false);
+            }
         });
     }
 }
