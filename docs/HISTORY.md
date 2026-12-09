@@ -6,9 +6,9 @@ work is finished.
 
 ## Where things stand (2026-12-08)
 
-`master` holds everything through **3.3** (version code 60, database version 9), released as `v3.3`
-on GitHub Releases: notes in folders, time/repeating/weekday reminders with quick presets and
-snooze, arriving/leaving location reminders with Google Places + Photon search and saved places,
+`master` holds everything through **3.3.1** (version code 61, database version 9), released as
+`v3.3.1` on GitHub Releases: notes in folders, time/repeating/weekday reminders with quick presets
+and snooze, arriving/leaving location reminders with Google Places + Photon search and saved places,
 Quick Add by voice or typing, on-device semantic + keyword + reminder search, and nearby reminders
 ("remind near any kind of place while out").
 
@@ -300,10 +300,10 @@ of travel only, and opening hours from the start.
   ignore line and the "Multi-agent handoff and code snapshots" section of `CLAUDE.md`.
   The app and the release workflow are unchanged.
 
-### 2026-12-08: Nearby reminders verified and finished (branch `nearby-reminders-finish`)
+### 2026-12-08: Nearby reminders verified and finished (3.3.1)
 
 Finished the verification and remaining gaps left open from 3.3 (whose `v3.3` release workflow
-succeeded on 2026-11-29):
+succeeded on 2026-11-29), bumped to **3.3.1** (version code 61):
 
 - **Search support for nearby reminders:** `ReminderMatcher.byPlace` now matches waiting `NEARBY`
   reminders against their chosen kinds and `PlaceKinds` synonyms (requiring every qualifying
