@@ -66,4 +66,41 @@ public final class SemanticRanker {
                 : Long.compare(a.noteId, b.noteId));
         return ranked;
     }
+
+    // Other notes whose stored passage embeddings are closest to the given note's passages,
+    // without running the embedding model again.
+    public static List<Match> rankRelated(long sourceNoteId, List<Passage> passages,
+                                          float minScore, int limit) {
+        List<Passage> source = new ArrayList<>();
+        for (Passage passage : passages) {
+            if (passage.noteId == sourceNoteId) {
+                source.add(passage);
+            }
+        }
+        if (source.isEmpty() || limit <= 0) {
+            return new ArrayList<>();
+        }
+        Map<Long, Match> best = new HashMap<>();
+        for (Passage candidate : passages) {
+            if (candidate.noteId == sourceNoteId) {
+                continue;
+            }
+            for (Passage src : source) {
+                float score = Vectors.dot(src.vector, candidate.vector);
+                if (score < minScore) {
+                    continue;
+                }
+                Match current = best.get(candidate.noteId);
+                if (current == null || score > current.score) {
+                    best.put(candidate.noteId,
+                            new Match(candidate.noteId, score, candidate.start, candidate.end));
+                }
+            }
+        }
+        List<Match> ranked = new ArrayList<>(best.values());
+        ranked.sort((a, b) -> a.score != b.score
+                ? Float.compare(b.score, a.score)
+                : Long.compare(a.noteId, b.noteId));
+        return ranked.size() > limit ? new ArrayList<>(ranked.subList(0, limit)) : ranked;
+    }
 }

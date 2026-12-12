@@ -21,11 +21,13 @@ import com.myapp.quicknotes.data.ReminderRepository;
 import com.myapp.quicknotes.data.Repeat;
 import com.myapp.quicknotes.data.SavedPlace;
 import com.myapp.quicknotes.data.SavedPlaceRepository;
+import com.myapp.quicknotes.data.TimeWindow;
 import com.myapp.quicknotes.places.PlaceSearchRepository;
 import com.myapp.quicknotes.places.PlaceSuggestion;
 import com.myapp.quicknotes.places.SearchArea;
 import com.myapp.quicknotes.reminders.ReminderNotifier;
 import com.myapp.quicknotes.reminders.ReminderScheduler;
+import com.myapp.quicknotes.ui.settings.AppSettings;
 
 import java.time.ZoneId;
 import java.util.Arrays;
@@ -37,8 +39,6 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 public class QuickAddViewModel extends AndroidViewModel {
-    // A new location reminder covers this much, as one set on the map does unless changed.
-    private static final float RADIUS_METERS = 200;
     private static final int RECENT_PLACES = 20;
     // Places only the user can say where they are (as said, without "the" or "my"). Searching
     // for "home" finds someone else's.
@@ -59,21 +59,25 @@ public class QuickAddViewModel extends AndroidViewModel {
         public final boolean personal;
         // For a nearby reminder, the kinds of place: as said, or as changed since.
         public final List<String> kinds;
+        // For location or nearby reminders, optional active time/day window.
+        public final TimeWindow window;
 
         State(@Nullable Command command, @Nullable PlaceSuggestion place, boolean locating,
               boolean placeNotFound, boolean personal) {
             this(command, place, locating, placeNotFound, personal,
-                    command != null ? command.kinds : Collections.emptyList());
+                    command != null ? command.kinds : Collections.emptyList(),
+                    command != null ? command.window : TimeWindow.NONE);
         }
 
         State(@Nullable Command command, @Nullable PlaceSuggestion place, boolean locating,
-              boolean placeNotFound, boolean personal, List<String> kinds) {
+              boolean placeNotFound, boolean personal, List<String> kinds, TimeWindow window) {
             this.command = command;
             this.place = place;
             this.locating = locating;
             this.placeNotFound = placeNotFound;
             this.personal = personal;
             this.kinds = kinds;
+            this.window = window != null ? window : TimeWindow.NONE;
         }
     }
 
@@ -177,11 +181,11 @@ public class QuickAddViewModel extends AndroidViewModel {
         }
     }
 
-    // The user picked other kinds of place for the nearby reminder.
-    public void setKinds(List<String> kinds) {
+    // The user picked other kinds of place (and/or time window) for the nearby reminder.
+    public void setKinds(List<String> kinds, TimeWindow window) {
         State current = state.getValue();
         if (current != null && current.command != null) {
-            state.setValue(new State(current.command, null, false, false, false, kinds));
+            state.setValue(new State(current.command, null, false, false, false, kinds, window));
         }
     }
 
@@ -191,8 +195,9 @@ public class QuickAddViewModel extends AndroidViewModel {
             return;
         }
         List<String> kinds = current.kinds;
+        TimeWindow window = current.window;
         saveNote(text, noteId -> {
-            reminders.addNearbyReminder(noteId, kinds);
+            reminders.addNearbyReminder(noteId, kinds, window);
             onDone.run();
         });
     }
@@ -219,9 +224,11 @@ public class QuickAddViewModel extends AndroidViewModel {
         }
         Command command = current.command;
         PlaceSuggestion place = current.place;
+        TimeWindow window = current.window;
         saveNote(text, noteId -> {
             reminders.addLocationReminder(noteId, place.getLatitude(), place.getLongitude(),
-                    RADIUS_METERS, place.getName(), command.placeTrigger, command.repeat);
+                    AppSettings.defaultGeofenceRadiusMeters(getApplication()), place.getName(),
+                    command.placeTrigger, command.repeat, window);
             onDone.run();
         });
     }

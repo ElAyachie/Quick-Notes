@@ -89,15 +89,28 @@ public final class NearbyPolicy {
                                      List<NearbyAlert> history, Fix here,
                                      List<SavedPlace> savedPlaces, LocalDateTime localNow,
                                      long now) {
+        return choose(waiting, entered, history, here, savedPlaces, localNow, now,
+                QUIET_MILLIS, false);
+    }
+
+    // Overload taking the user's configured quiet window and whether nearby alerts are paused
+    // for today.
+    public static List<Alert> choose(List<Reminder> waiting, List<KindPlace> entered,
+                                     List<NearbyAlert> history, Fix here,
+                                     List<SavedPlace> savedPlaces, LocalDateTime localNow,
+                                     long now, long quietMillis, boolean paused) {
         List<Alert> alerts = new ArrayList<>();
-        if (isAtHome(here, savedPlaces)) {
+        if (paused || isInQuietZone(here, savedPlaces)) {
             return alerts;
         }
         Map<Long, Set<String>> skipped = skippedPlaces(history);
         Map<Long, Long> lastAlerts = lastAlerts(history);
         for (Reminder reminder : waiting) {
+            if (!reminder.isWithinWindow(localNow)) {
+                continue;
+            }
             Long last = lastAlerts.get(reminder.getId());
-            if (last != null && now - last < QUIET_MILLIS) {
+            if (last != null && now - last < quietMillis) {
                 continue;
             }
             KindPlace best = null;
@@ -169,16 +182,20 @@ public final class NearbyPolicy {
         return (Math.toDegrees(Math.atan2(y, x)) + 360) % 360;
     }
 
-    // Within HOME_METERS of a saved place called Home.
-    static boolean isAtHome(Fix here, List<SavedPlace> savedPlaces) {
+    // Within HOME_METERS of any saved place marked to mute nearby errands (such as Home or Work).
+    static boolean isInQuietZone(Fix here, List<SavedPlace> savedPlaces) {
         for (SavedPlace place : savedPlaces) {
-            if (place.getName().trim().toLowerCase(Locale.ROOT).equals("home")
+            if (place.isMuteNearby()
                     && OverpassParser.distanceMeters(here.latitude, here.longitude,
                     place.getLatitude(), place.getLongitude()) <= HOME_METERS) {
                 return true;
             }
         }
         return false;
+    }
+
+    static boolean isAtHome(Fix here, List<SavedPlace> savedPlaces) {
+        return isInQuietZone(here, savedPlaces);
     }
 
     private static boolean suits(Reminder reminder, KindPlace place,

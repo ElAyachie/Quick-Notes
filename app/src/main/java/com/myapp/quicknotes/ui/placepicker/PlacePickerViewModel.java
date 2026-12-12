@@ -16,6 +16,7 @@ import androidx.lifecycle.SavedStateHandle;
 import com.google.android.gms.maps.model.LatLng;
 import com.myapp.quicknotes.AppContainer;
 import com.myapp.quicknotes.QuickNotesApp;
+import com.myapp.quicknotes.data.DaysOfWeek;
 import com.myapp.quicknotes.data.PlaceTrigger;
 import com.myapp.quicknotes.data.RecentPlace;
 import com.myapp.quicknotes.data.Reminder;
@@ -24,10 +25,13 @@ import com.myapp.quicknotes.data.ReminderType;
 import com.myapp.quicknotes.data.Repeat;
 import com.myapp.quicknotes.data.SavedPlace;
 import com.myapp.quicknotes.data.SavedPlaceRepository;
+import com.myapp.quicknotes.data.TimeWindow;
 import com.myapp.quicknotes.places.OverpassParser;
 import com.myapp.quicknotes.places.PlaceSearchRepository;
 import com.myapp.quicknotes.places.PlaceSuggestion;
+import com.myapp.quicknotes.places.ReverseGeocoder;
 import com.myapp.quicknotes.places.SearchArea;
+import com.myapp.quicknotes.ui.settings.AppSettings;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,10 +44,21 @@ public class PlacePickerViewModel extends AndroidViewModel {
     // that reminder; without one it adds a new reminder to the note.
     private static final String ARG_NOTE_ID = "noteId";
     private static final String ARG_REMINDER_ID = "reminderId";
+    private static final String ARG_INITIAL_LAT = "initialLatitude";
+    private static final String ARG_INITIAL_LON = "initialLongitude";
+    private static final String ARG_INITIAL_PLACE_NAME = "initialPlaceName";
+    private static final String ARG_INITIAL_RADIUS = "initialRadius";
+    private static final String ARG_INITIAL_TRIGGER = "initialTrigger";
+    private static final String ARG_INITIAL_REPEAT = "initialRepeat";
+    private static final String ARG_INITIAL_WINDOW_START = "initialWindowStart";
+    private static final String ARG_INITIAL_WINDOW_END = "initialWindowEnd";
+    private static final String ARG_INITIAL_WINDOW_DAYS = "initialWindowDays";
     private static final String STATE_PLACE = "place";
     private static final String STATE_RADIUS = "radiusMeters";
     private static final String STATE_PLACE_TRIGGER = "placeTrigger";
-    private static final float DEFAULT_RADIUS_METERS = 200;
+    private static final String STATE_WINDOW_START = "windowStartMin";
+    private static final String STATE_WINDOW_END = "windowEndMin";
+    private static final String STATE_WINDOW_DAYS = "windowDays";
     // Search waits for a pause in typing, and for enough letters to mean something.
     private static final long TYPING_PAUSE_MS = 300;
     private static final int MIN_QUERY_LENGTH = 2;
@@ -77,6 +92,7 @@ public class PlacePickerViewModel extends AndroidViewModel {
     private final ReminderRepository reminders;
     private final SavedPlaceRepository savedPlaces;
     private final PlaceSearchRepository placeSearch;
+    private final com.myapp.quicknotes.AppExecutors executors;
     private final SavedStateHandle state;
     // The reminder being changed, once loaded. Stays empty when adding a new one.
     private final MutableLiveData<Reminder> editedReminder = new MutableLiveData<>();
@@ -103,6 +119,7 @@ public class PlacePickerViewModel extends AndroidViewModel {
         this.reminders = container.reminderRepository();
         this.savedPlaces = container.savedPlaceRepository();
         this.placeSearch = container.placeSearchRepository();
+        this.executors = container.executors();
         this.state = state;
         saved = savedPlaces.observeAll();
         reminders.loadRecentPlaces(RECENT_PLACES, recent::setValue);
@@ -121,9 +138,39 @@ public class PlacePickerViewModel extends AndroidViewModel {
                     setPlace(new LatLng(reminder.getLatitude(), reminder.getLongitude()));
                     setRadiusMeters(reminder.getRadiusMeters());
                     setPlaceTrigger(reminder.getPlaceTrigger());
+                    setTimeWindow(reminder.getTimeWindow());
                 }
                 editedReminder.setValue(reminder);
             });
+        } else {
+            if (getPlace() == null && state.contains(ARG_INITIAL_LAT)
+                    && state.contains(ARG_INITIAL_LON)) {
+                Double lat = state.get(ARG_INITIAL_LAT);
+                Double lon = state.get(ARG_INITIAL_LON);
+                if (lat != null && lon != null) {
+                    setPlace(new LatLng(lat, lon));
+                }
+            }
+            if (!state.contains(STATE_RADIUS) && state.contains(ARG_INITIAL_RADIUS)) {
+                Float r = state.get(ARG_INITIAL_RADIUS);
+                if (r != null) {
+                    setRadiusMeters(r);
+                }
+            }
+            if (!state.contains(STATE_PLACE_TRIGGER) && state.contains(ARG_INITIAL_TRIGGER)) {
+                String t = state.get(ARG_INITIAL_TRIGGER);
+                if (t != null) {
+                    setPlaceTrigger(PlaceTrigger.valueOf(t));
+                }
+            }
+            if (!state.contains(STATE_WINDOW_DAYS) && (state.contains(ARG_INITIAL_WINDOW_START)
+                    || state.contains(ARG_INITIAL_WINDOW_END)
+                    || state.contains(ARG_INITIAL_WINDOW_DAYS))) {
+                Integer start = state.get(ARG_INITIAL_WINDOW_START);
+                Integer end = state.get(ARG_INITIAL_WINDOW_END);
+                Integer days = state.get(ARG_INITIAL_WINDOW_DAYS);
+                setTimeWindow(new TimeWindow(start, end, days != null ? days : DaysOfWeek.NONE));
+            }
         }
     }
 
@@ -142,6 +189,82 @@ public class PlacePickerViewModel extends AndroidViewModel {
         Bundle args = argsForNewReminder(reminder.getNoteId());
         args.putLong(ARG_REMINDER_ID, reminder.getId());
         return args;
+    }
+
+    public static Bundle argsForSharedPlace(long noteId, double latitude, double longitude,
+                                            @Nullable String placeName) {
+        Bundle args = argsForNewReminder(noteId);
+        args.putDouble(ARG_INITIAL_LAT, latitude);
+        args.putDouble(ARG_INITIAL_LON, longitude);
+        if (placeName != null) {
+            args.putString(ARG_INITIAL_PLACE_NAME, placeName);
+        }
+        return args;
+    }
+
+    // Pre-fills a new location reminder from a past fired one ("Remind again" from History).
+    public static Bundle argsForCopy(Reminder reminder) {
+        Bundle args = argsForNewReminder(reminder.getNoteId());
+        if (reminder.getLatitude() != null && reminder.getLongitude() != null) {
+            args.putDouble(ARG_INITIAL_LAT, reminder.getLatitude());
+            args.putDouble(ARG_INITIAL_LON, reminder.getLongitude());
+        }
+        if (reminder.getPlaceName() != null) {
+            args.putString(ARG_INITIAL_PLACE_NAME, reminder.getPlaceName());
+        }
+        if (reminder.getRadiusMeters() != null) {
+            args.putFloat(ARG_INITIAL_RADIUS, reminder.getRadiusMeters());
+        }
+        args.putString(ARG_INITIAL_TRIGGER, reminder.getPlaceTrigger().name());
+        args.putBoolean(ARG_INITIAL_REPEAT, reminder.getRepeat() == Repeat.EVERY_ARRIVAL);
+        putWindowArgs(args, reminder.getTimeWindow());
+        return args;
+    }
+
+    public static Bundle argsForNewWithWindow(long noteId, TimeWindow window) {
+        Bundle args = argsForNewReminder(noteId);
+        putWindowArgs(args, window);
+        return args;
+    }
+
+    private static void putWindowArgs(Bundle args, TimeWindow window) {
+        if (window.startMin != null) {
+            args.putInt(ARG_INITIAL_WINDOW_START, window.startMin);
+        }
+        if (window.endMin != null) {
+            args.putInt(ARG_INITIAL_WINDOW_END, window.endMin);
+        }
+        if (window.daysMask != DaysOfWeek.NONE) {
+            args.putInt(ARG_INITIAL_WINDOW_DAYS, window.daysMask);
+        }
+    }
+
+    public boolean getInitialRepeat() {
+        return Boolean.TRUE.equals(state.get(ARG_INITIAL_REPEAT));
+    }
+
+    @NonNull
+    public TimeWindow getTimeWindow() {
+        Integer start = state.get(STATE_WINDOW_START);
+        Integer end = state.get(STATE_WINDOW_END);
+        Integer days = state.get(STATE_WINDOW_DAYS);
+        return new TimeWindow(start, end, days != null ? days : DaysOfWeek.NONE);
+    }
+
+    public void setTimeWindow(TimeWindow window) {
+        state.set(STATE_WINDOW_START, window.startMin);
+        state.set(STATE_WINDOW_END, window.endMin);
+        state.set(STATE_WINDOW_DAYS, window.daysMask);
+    }
+
+    @Nullable
+    public String getInitialPlaceName() {
+        return state.get(ARG_INITIAL_PLACE_NAME);
+    }
+
+    public void reverseGeocode(LatLng place, Consumer<String> onName) {
+        ReverseGeocoder.lookup(getApplication(), place.latitude, place.longitude,
+                executors, onName);
     }
 
     public boolean isEditing() {
@@ -164,7 +287,7 @@ public class PlacePickerViewModel extends AndroidViewModel {
 
     public float getRadiusMeters() {
         Float radius = state.get(STATE_RADIUS);
-        return radius != null ? radius : DEFAULT_RADIUS_METERS;
+        return radius != null ? radius : AppSettings.defaultGeofenceRadiusMeters(getApplication());
     }
 
     public void setRadiusMeters(float radiusMeters) {
@@ -260,6 +383,10 @@ public class PlacePickerViewModel extends AndroidViewModel {
         savedPlaces.rename(place, newName);
     }
 
+    public void setMuteNearby(SavedPlace place, boolean muteNearby) {
+        savedPlaces.setMuteNearby(place, muteNearby);
+    }
+
     public void removePlace(SavedPlace place) {
         savedPlaces.delete(place);
     }
@@ -272,9 +399,10 @@ public class PlacePickerViewModel extends AndroidViewModel {
             return false;
         }
         Repeat repeat = everyVisit ? Repeat.EVERY_ARRIVAL : Repeat.NONE;
+        TimeWindow window = getTimeWindow();
         if (!isEditing()) {
             reminders.addLocationReminder(longArg(ARG_NOTE_ID), place.latitude, place.longitude,
-                    getRadiusMeters(), placeName, getPlaceTrigger(), repeat);
+                    getRadiusMeters(), placeName, getPlaceTrigger(), repeat, window);
             return true;
         }
         Reminder edited = editedReminder.getValue();
@@ -282,7 +410,7 @@ public class PlacePickerViewModel extends AndroidViewModel {
             return false;
         }
         reminders.updateReminder(edited.moved(place.latitude, place.longitude,
-                getRadiusMeters(), placeName, getPlaceTrigger(), repeat));
+                getRadiusMeters(), placeName, getPlaceTrigger(), repeat, window));
         return true;
     }
 

@@ -20,6 +20,7 @@ import com.myapp.quicknotes.data.Note;
 import com.myapp.quicknotes.ui.common.Formats;
 import com.myapp.quicknotes.ui.MainActivity;
 import com.myapp.quicknotes.ui.editor.NoteEditorViewModel;
+import com.myapp.quicknotes.ui.settings.AppSettings;
 
 // Shows the notification for a reminder that has come due.
 public class ReminderNotifier {
@@ -54,13 +55,17 @@ public class ReminderNotifier {
         if (!canNotify()) {
             return;
         }
+        String shortSnooze = AppSettings.snoozeLabel(context,
+                AppSettings.shortSnoozeMinutes(context));
+        String longSnooze = AppSettings.snoozeLabel(context,
+                AppSettings.longSnoozeMinutes(context));
         NotificationCompat.Builder notification = builder(note, note.getContent(),
                 note.getContent())
                 .addAction(0, context.getString(R.string.reminder_done),
                         ReminderActionReceiver.done(context, reminderId, note.getId()))
-                .addAction(0, context.getString(R.string.snooze_short),
+                .addAction(0, shortSnooze,
                         ReminderActionReceiver.snoozeShort(context, reminderId, note.getId()))
-                .addAction(0, context.getString(R.string.snooze_long),
+                .addAction(0, longSnooze,
                         ReminderActionReceiver.snoozeLong(context, reminderId, note.getId()));
         post(reminderId, notification);
     }
@@ -80,8 +85,15 @@ public class ReminderNotifier {
                 Formats.capitalized(place.getKind()), distance);
         String details = note.getContent().trim().isEmpty() ? where
                 : where + "\n" + note.getContent();
+        PendingIntent directions = PendingIntent.getActivity(
+                context,
+                ((int) reminderId) ^ 0x4D4150,
+                DirectionsIntent.forPlace(context, place.getLatitude(), place.getLongitude(),
+                        place.getName()),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder notification = builder(note, where, details)
                 .setSubText(context.getString(R.string.nearby_osm_credit))
+                .addAction(0, context.getString(R.string.nearby_directions), directions)
                 .addAction(0, context.getString(R.string.reminder_done),
                         ReminderActionReceiver.nearbyDone(context, reminderId, note.getId()))
                 .addAction(0, context.getString(R.string.nearby_not_this_one),

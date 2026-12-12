@@ -9,6 +9,7 @@ import androidx.room.Ignore;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Collections;
@@ -78,6 +79,16 @@ public class Reminder {
     @ColumnInfo(name = "place_kinds")
     @Nullable
     private final String placeKinds;
+    // Optional active time/day window for LOCATION and NEARBY reminders (minutes since midnight
+    // [0..1439], null = open-ended; windowDays = DaysOfWeek bitmask, 0 = every day).
+    @ColumnInfo(name = "window_start_min")
+    @Nullable
+    private final Integer windowStartMin;
+    @ColumnInfo(name = "window_end_min")
+    @Nullable
+    private final Integer windowEndMin;
+    @ColumnInfo(name = "window_days", defaultValue = "0")
+    private final int windowDays;
 
     private static final String KIND_SEPARATOR = "|";
 
@@ -86,7 +97,8 @@ public class Reminder {
                     @Nullable Float radiusMeters, @Nullable String placeName,
                     @NonNull PlaceTrigger placeTrigger, @NonNull Repeat repeat, int repeatDays,
                     @Nullable Long firstTriggerAt, @Nullable Long firedAt,
-                    @Nullable String placeKinds) {
+                    @Nullable String placeKinds, @Nullable Integer windowStartMin,
+                    @Nullable Integer windowEndMin, int windowDays) {
         this.id = id;
         this.noteId = noteId;
         this.type = type;
@@ -101,6 +113,9 @@ public class Reminder {
         this.firstTriggerAt = firstTriggerAt;
         this.firedAt = firedAt;
         this.placeKinds = placeKinds;
+        this.windowStartMin = windowStartMin;
+        this.windowEndMin = windowEndMin;
+        this.windowDays = windowDays == TimeWindow.ALL_DAYS ? DaysOfWeek.NONE : windowDays;
     }
 
     // repeat is NONE or one of the fixed intervals (DAILY, WEEKLY, MONTHLY, YEARLY).
@@ -114,7 +129,8 @@ public class Reminder {
     public static Reminder atTime(long noteId, long triggerAt, @NonNull Repeat repeat,
                                   int repeatDays) {
         return new Reminder(0, noteId, ReminderType.TIME, triggerAt, null, null, null, null,
-                PlaceTrigger.ARRIVING, repeat, repeatDays, triggerAt, null, null);
+                PlaceTrigger.ARRIVING, repeat, repeatDays, triggerAt, null, null,
+                null, null, DaysOfWeek.NONE);
     }
 
     // Fires on arriving at the place. repeat is NONE or EVERY_ARRIVAL.
@@ -131,42 +147,81 @@ public class Reminder {
     public static Reminder atPlace(long noteId, double latitude, double longitude,
                                    float radiusMeters, @Nullable String placeName,
                                    @NonNull PlaceTrigger placeTrigger, @NonNull Repeat repeat) {
+        return atPlace(noteId, latitude, longitude, radiusMeters, placeName, placeTrigger, repeat,
+                TimeWindow.NONE);
+    }
+
+    // Location reminder with an optional active time/day window.
+    @Ignore
+    public static Reminder atPlace(long noteId, double latitude, double longitude,
+                                   float radiusMeters, @Nullable String placeName,
+                                   @NonNull PlaceTrigger placeTrigger, @NonNull Repeat repeat,
+                                   @NonNull TimeWindow window) {
         return new Reminder(0, noteId, ReminderType.LOCATION, null, latitude, longitude,
-                radiusMeters, placeName, placeTrigger, repeat, DaysOfWeek.NONE, null, null, null);
+                radiusMeters, placeName, placeTrigger, repeat, DaysOfWeek.NONE, null, null, null,
+                window.startMin, window.endMin, window.daysMask);
     }
 
     // Fires near any place of these kinds; there must be at least one.
     @Ignore
     public static Reminder nearAny(long noteId, @NonNull List<String> kinds) {
+        return nearAny(noteId, kinds, TimeWindow.NONE);
+    }
+
+    // Fires near any place of these kinds within an optional active time/day window.
+    @Ignore
+    public static Reminder nearAny(long noteId, @NonNull List<String> kinds,
+                                   @NonNull TimeWindow window) {
         return new Reminder(0, noteId, ReminderType.NEARBY, null, null, null, null, null,
-                PlaceTrigger.ARRIVING, Repeat.NONE, DaysOfWeek.NONE, null, null, joinKinds(kinds));
+                PlaceTrigger.ARRIVING, Repeat.NONE, DaysOfWeek.NONE, null, null, joinKinds(kinds),
+                window.startMin, window.endMin, window.daysMask);
     }
 
     public Reminder withId(long id) {
         return new Reminder(id, noteId, type, triggerAt, latitude, longitude, radiusMeters,
-                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt, placeKinds);
+                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt, placeKinds,
+                windowStartMin, windowEndMin, windowDays);
+    }
+
+    public Reminder withWindow(@NonNull TimeWindow window) {
+        return new Reminder(id, noteId, type, triggerAt, latitude, longitude, radiusMeters,
+                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt, placeKinds,
+                window.startMin, window.endMin, window.daysMask);
     }
 
     // This reminder moved to another time. The series of a repeating reminder starts over from
     // the new time.
     public Reminder rescheduled(long triggerAt, @NonNull Repeat repeat, int repeatDays) {
         return new Reminder(id, noteId, type, triggerAt, latitude, longitude, radiusMeters,
-                placeName, placeTrigger, repeat, repeatDays, triggerAt, firedAt, placeKinds);
+                placeName, placeTrigger, repeat, repeatDays, triggerAt, firedAt, placeKinds,
+                windowStartMin, windowEndMin, windowDays);
     }
 
     // This reminder moved to another place, or changed between arriving and leaving.
     public Reminder moved(double latitude, double longitude, float radiusMeters,
                           @Nullable String placeName, @NonNull PlaceTrigger placeTrigger,
                           @NonNull Repeat repeat) {
+        return moved(latitude, longitude, radiusMeters, placeName, placeTrigger, repeat,
+                getTimeWindow());
+    }
+
+    public Reminder moved(double latitude, double longitude, float radiusMeters,
+                          @Nullable String placeName, @NonNull PlaceTrigger placeTrigger,
+                          @NonNull Repeat repeat, @NonNull TimeWindow window) {
         return new Reminder(id, noteId, type, triggerAt, latitude, longitude, radiusMeters,
-                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt, placeKinds);
+                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt, placeKinds,
+                window.startMin, window.endMin, window.daysMask);
     }
 
     // A NEARBY reminder that fires near other kinds of place.
     public Reminder withKinds(@NonNull List<String> kinds) {
+        return withKinds(kinds, getTimeWindow());
+    }
+
+    public Reminder withKinds(@NonNull List<String> kinds, @NonNull TimeWindow window) {
         return new Reminder(id, noteId, type, triggerAt, latitude, longitude, radiusMeters,
                 placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt,
-                joinKinds(kinds));
+                joinKinds(kinds), window.startMin, window.endMin, window.daysMask);
     }
 
     // The occurrence that follows this one, not yet stored; null when this reminder doesn't
@@ -186,7 +241,8 @@ public class Reminder {
                     : repeat.nextAfter(first, previous, now, zone);
         }
         return new Reminder(0, noteId, type, nextTriggerAt, latitude, longitude, radiusMeters,
-                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, null, placeKinds);
+                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, null, placeKinds,
+                windowStartMin, windowEndMin, windowDays);
     }
 
     public long getId() {
@@ -271,6 +327,33 @@ public class Reminder {
         return placeKinds;
     }
 
+    @Nullable
+    public Integer getWindowStartMin() {
+        return windowStartMin;
+    }
+
+    @Nullable
+    public Integer getWindowEndMin() {
+        return windowEndMin;
+    }
+
+    public int getWindowDays() {
+        return windowDays;
+    }
+
+    @NonNull
+    public TimeWindow getTimeWindow() {
+        return new TimeWindow(windowStartMin, windowEndMin, windowDays);
+    }
+
+    public boolean hasWindow() {
+        return TimeWindow.hasWindow(windowStartMin, windowEndMin, windowDays);
+    }
+
+    public boolean isWithinWindow(LocalDateTime now) {
+        return TimeWindow.isActive(windowStartMin, windowEndMin, windowDays, now);
+    }
+
     // The kinds of place a NEARBY reminder fires near; empty for other reminders.
     @NonNull
     public List<String> getKinds() {
@@ -308,6 +391,7 @@ public class Reminder {
                 && placeTrigger == other.placeTrigger
                 && repeat == other.repeat
                 && repeatDays == other.repeatDays
+                && windowDays == other.windowDays
                 && Objects.equals(triggerAt, other.triggerAt)
                 && Objects.equals(latitude, other.latitude)
                 && Objects.equals(longitude, other.longitude)
@@ -315,12 +399,15 @@ public class Reminder {
                 && Objects.equals(placeName, other.placeName)
                 && Objects.equals(firstTriggerAt, other.firstTriggerAt)
                 && Objects.equals(firedAt, other.firedAt)
-                && Objects.equals(placeKinds, other.placeKinds);
+                && Objects.equals(placeKinds, other.placeKinds)
+                && Objects.equals(windowStartMin, other.windowStartMin)
+                && Objects.equals(windowEndMin, other.windowEndMin);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(id, noteId, type, triggerAt, latitude, longitude, radiusMeters,
-                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt, placeKinds);
+                placeName, placeTrigger, repeat, repeatDays, firstTriggerAt, firedAt, placeKinds,
+                windowStartMin, windowEndMin, windowDays);
     }
 }

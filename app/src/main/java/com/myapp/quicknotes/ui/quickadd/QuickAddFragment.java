@@ -243,11 +243,15 @@ public class QuickAddFragment extends Fragment {
                 binding.triggerIcon.setImageResource(R.drawable.ic_store);
                 binding.triggerText.setText(getString(R.string.near_any_kinds,
                         Formats.kinds(requireContext(), state.kinds)));
+                if (!state.window.isEmpty()) {
+                    detail = ReminderText.windowLabel(requireContext(), state.window);
+                }
                 binding.confirmButton.setText(R.string.set_reminder);
                 binding.confirmButton.setOnClickListener(button ->
                         whenNotificationsAsked(locationForNearby::start));
                 showChange(R.string.quick_add_change_kinds, () -> NearbyKindsPicker.show(
-                        requireContext(), state.kinds, android.R.string.ok, viewModel::setKinds));
+                        requireContext(), state.kinds, android.R.string.ok, state.window,
+                        viewModel::setKinds));
                 break;
             default:
                 binding.triggerIcon.setImageResource(R.drawable.ic_place);
@@ -255,6 +259,8 @@ public class QuickAddFragment extends Fragment {
                 detail = placeDetail(state.place, command);
                 if (state.placeNotFound && state.personal) {
                     detail = getString(R.string.quick_add_personal_place_hint);
+                } else if (!state.window.isEmpty() && state.place == null) {
+                    detail = ReminderText.windowLabel(requireContext(), state.window);
                 }
                 break;
         }
@@ -309,6 +315,12 @@ public class QuickAddFragment extends Fragment {
                 detail.append(" · ");
             }
             detail.append(getString(R.string.quick_add_every_time));
+        }
+        if (!command.window.isEmpty()) {
+            if (detail.length() > 0) {
+                detail.append(" · ");
+            }
+            detail.append(ReminderText.windowLabel(requireContext(), command.window));
         }
         return detail.length() > 0 ? detail.toString() : null;
     }
@@ -410,8 +422,12 @@ public class QuickAddFragment extends Fragment {
             if (binding == null) {
                 return;
             }
+            QuickAddViewModel.State state = viewModel.getState().getValue();
+            Bundle args = state != null && !state.window.isEmpty()
+                    ? PlacePickerViewModel.argsForNewWithWindow(noteId, state.window)
+                    : PlacePickerViewModel.argsForNewReminder(noteId);
             NavHostFragment.findNavController(this).navigate(R.id.placePickerFragment,
-                    PlacePickerViewModel.argsForNewReminder(noteId),
+                    args,
                     new NavOptions.Builder()
                             .setPopUpTo(R.id.quickAddFragment, true)
                             .build());

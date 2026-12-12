@@ -1,21 +1,23 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Keep line numbers for readable crash stack traces.
+-keepattributes SourceFile,LineNumberTable
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# MediaPipe Tasks Text (Universal Sentence Encoder) uses JNI and protobuf reflection.
+-keep class com.google.mediapipe.** { *; }
+-dontwarn com.google.mediapipe.**
+-keep class com.google.protobuf.** { *; }
+-dontwarn com.google.protobuf.**
+-keep class com.google.flogger.** { *; }
+-dontwarn com.google.flogger.**
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Opening hours evaluator uses generated parser/AST classes.
+-keep class io.leonard.** { *; }
+-keep class ch.poole.openinghoursparser.** { *; }
+-dontwarn io.leonard.**
+-dontwarn ch.poole.openinghoursparser.**
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# App widgets, Quick Settings tile, and manifest-referenced components.
+-keep public class com.myapp.quicknotes.widget.** { *; }
+-keep public class com.myapp.quicknotes.reminders.** { *; }
+-keep public class com.myapp.quicknotes.ui.MainActivity { *; }
+-keep public class com.myapp.quicknotes.ui.**.*Fragment { *; }
+-keep public class com.myapp.quicknotes.ui.**.*ViewModel { *; }

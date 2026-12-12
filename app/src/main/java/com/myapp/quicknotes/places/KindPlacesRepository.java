@@ -63,8 +63,18 @@ public class KindPlacesRepository {
     }
 
     @WorkerThread
+    public List<KindPlace> allPlacesFor(Collection<String> kinds) {
+        return kinds.isEmpty() ? new ArrayList<>() : dao.getPlacesForKinds(kinds);
+    }
+
+    @WorkerThread
     public List<KindPlace> placesByOsmId(Collection<String> osmIds) {
         return dao.getPlacesByOsmId(osmIds);
+    }
+
+    @WorkerThread
+    public List<com.myapp.quicknotes.data.NearbyAlert> alertsFor(Collection<Long> reminderIds) {
+        return reminderIds.isEmpty() ? new ArrayList<>() : dao.getAlerts(reminderIds);
     }
 
     // Drops kinds no waiting reminder wants, and lookups too old to trust.

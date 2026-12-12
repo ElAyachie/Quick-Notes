@@ -10,6 +10,7 @@ import com.myapp.quicknotes.reminders.NearbyWatcher;
 import com.myapp.quicknotes.reminders.ReminderNotifier;
 import com.myapp.quicknotes.reminders.ReminderScheduler;
 
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.function.Consumer;
@@ -22,10 +23,20 @@ public class ReminderRepository {
     private final NearbyPlacesRepository nearbyPlaces;
     private final NearbyWatcher nearbyWatcher;
     private final AppExecutors executors;
+    @Nullable
+    private final Runnable onWidgetsChanged;
 
     public ReminderRepository(ReminderDao reminderDao, NoteDao noteDao, ReminderScheduler scheduler,
                               ReminderNotifier notifier, NearbyPlacesRepository nearbyPlaces,
                               NearbyWatcher nearbyWatcher, AppExecutors executors) {
+        this(reminderDao, noteDao, scheduler, notifier, nearbyPlaces, nearbyWatcher, executors,
+                null);
+    }
+
+    public ReminderRepository(ReminderDao reminderDao, NoteDao noteDao, ReminderScheduler scheduler,
+                              ReminderNotifier notifier, NearbyPlacesRepository nearbyPlaces,
+                              NearbyWatcher nearbyWatcher, AppExecutors executors,
+                              @Nullable Runnable onWidgetsChanged) {
         this.reminderDao = reminderDao;
         this.noteDao = noteDao;
         this.scheduler = scheduler;
@@ -33,6 +44,7 @@ public class ReminderRepository {
         this.nearbyPlaces = nearbyPlaces;
         this.nearbyWatcher = nearbyWatcher;
         this.executors = executors;
+        this.onWidgetsChanged = onWidgetsChanged;
     }
 
     public LiveData<List<ReminderWithNote>> observeUpcoming() {
@@ -41,6 +53,21 @@ public class ReminderRepository {
 
     public LiveData<List<ReminderWithNote>> observeHistory() {
         return reminderDao.observeHistory();
+    }
+
+    public LiveData<List<Reminder>> observeUpcomingForNote(long noteId) {
+        return reminderDao.observeUpcomingForNote(noteId);
+    }
+
+    public LiveData<List<Reminder>> observeUpcomingInFolder(long folderId) {
+        return reminderDao.observeUpcomingInFolder(folderId);
+    }
+
+    public void loadUpcomingWithNotes(Consumer<List<ReminderWithNote>> onLoaded) {
+        executors.io().execute(() -> {
+            List<ReminderWithNote> list = reminderDao.getUpcomingWithNotes();
+            executors.runOnMain(() -> onLoaded.accept(list));
+        });
     }
 
     public void loadRecentPlaces(int limit, Consumer<List<RecentPlace>> onLoaded) {
@@ -57,19 +84,31 @@ public class ReminderRepository {
     public void addLocationReminder(long noteId, double latitude, double longitude,
                                     float radiusMeters, @Nullable String placeName,
                                     PlaceTrigger placeTrigger, Repeat repeat) {
+        addLocationReminder(noteId, latitude, longitude, radiusMeters, placeName, placeTrigger,
+                repeat, TimeWindow.NONE);
+    }
+
+    public void addLocationReminder(long noteId, double latitude, double longitude,
+                                    float radiusMeters, @Nullable String placeName,
+                                    PlaceTrigger placeTrigger, Repeat repeat, TimeWindow window) {
         add(Reminder.atPlace(noteId, latitude, longitude, radiusMeters, placeName, placeTrigger,
-                repeat));
+                repeat, window));
     }
 
     // Fires near any place of these kinds while the user is out, until marked done.
     public void addNearbyReminder(long noteId, List<String> kinds) {
-        add(Reminder.nearAny(noteId, kinds));
+        addNearbyReminder(noteId, kinds, TimeWindow.NONE);
+    }
+
+    public void addNearbyReminder(long noteId, List<String> kinds, TimeWindow window) {
+        add(Reminder.nearAny(noteId, kinds, window));
     }
 
     private void add(Reminder reminder) {
         executors.io().execute(() -> {
             scheduler.schedule(reminder.withId(reminderDao.insert(reminder)));
             refreshNearbyIfNeeded(reminder);
+            notifyWidgets();
         });
         nearbyPlaces.lookUpAround(reminder);
     }
@@ -97,6 +136,7 @@ public class ReminderRepository {
             reminderDao.update(updated);
             scheduler.schedule(updated);
             refreshNearbyIfNeeded(updated);
+            notifyWidgets();
         });
         nearbyPlaces.lookUpAround(updated);
     }
@@ -108,7 +148,12 @@ public class ReminderRepository {
             scheduler.cancel(reminder);
             reminderDao.deleteById(reminder.getId());
             refreshNearbyIfNeeded(reminder);
+            notifyWidgets();
         });
+    }
+
+    public void clearHistory() {
+        executors.io().execute(reminderDao::deleteHistory);
     }
 
     // As below, from the main thread.
@@ -125,6 +170,7 @@ public class ReminderRepository {
         }
         reminderDao.markFired(reminderId, System.currentTimeMillis());
         refreshNearbyIfNeeded(reminder);
+        notifyWidgets();
     }
 
     // Shows the notification for a reminder that has come due, moves the reminder to history
@@ -137,7 +183,16 @@ public class ReminderRepository {
                 || reminder.getType() == ReminderType.NEARBY) {
             return;
         }
+        // Location reminders with an active time/day window wait quietly outside their window.
+        if (reminder.getType() == ReminderType.LOCATION
+                && !reminder.isWithinWindow(LocalDateTime.now())) {
+            return;
+        }
         Note note = noteDao.getById(reminder.getNoteId());
+        if (note != null && note.isDeleted()) {
+            scheduler.cancel(reminder);
+            return;
+        }
         // An occurrence fires once. A place keeps being watched until told otherwise.
         scheduler.cancel(reminder);
         long now = System.currentTimeMillis();
@@ -151,6 +206,7 @@ public class ReminderRepository {
         if (note != null) {
             notifier.show(reminderId, note);
         }
+        notifyWidgets();
     }
 
     // Brings a note's reminder back at a later time, as a new one-off time reminder. Whatever
@@ -158,11 +214,13 @@ public class ReminderRepository {
     // note has been deleted since.
     @WorkerThread
     public void snooze(long noteId, long triggerAt) {
-        if (noteDao.getById(noteId) == null) {
+        Note note = noteDao.getById(noteId);
+        if (note == null || note.isDeleted()) {
             return;
         }
         Reminder snoozed = Reminder.atTime(noteId, triggerAt, Repeat.NONE);
         scheduler.schedule(snoozed.withId(reminderDao.insert(snoozed)));
+        notifyWidgets();
     }
 
     // Alarms and watched places don't survive a reboot or an app update, so every reminder that
@@ -174,5 +232,12 @@ public class ReminderRepository {
             scheduler.schedule(reminder);
         }
         nearbyWatcher.requestRefresh(null, false);
+        notifyWidgets();
+    }
+
+    private void notifyWidgets() {
+        if (onWidgetsChanged != null) {
+            onWidgetsChanged.run();
+        }
     }
 }

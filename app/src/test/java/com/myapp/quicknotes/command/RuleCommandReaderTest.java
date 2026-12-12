@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import com.myapp.quicknotes.data.DaysOfWeek;
 import com.myapp.quicknotes.data.PlaceTrigger;
 import com.myapp.quicknotes.data.Repeat;
+import com.myapp.quicknotes.data.TimeWindow;
 
 import org.junit.Test;
 
@@ -261,5 +262,31 @@ public class RuleCommandReaderTest {
                 "Target", PlaceTrigger.ARRIVING, "Buy milk");
         assertTime(read("Could you set a reminder for tomorrow at 10am to call the bank please"),
                 at(2026, 10, 28, 10, 0), "Call the bank");
+    }
+
+    @Test
+    public void placeAndNearbyWithTimeWindows() {
+        Command homeEvening = read("Remind me to water the plants when I get home after 6pm");
+        assertPlace(homeEvening, "home", PlaceTrigger.ARRIVING, "Water the plants");
+        assertEquals(Integer.valueOf(18 * 60), homeEvening.window.startMin);
+        assertNull(homeEvening.window.endMin);
+        assertEquals(DaysOfWeek.NONE, homeEvening.window.daysMask);
+
+        Command nearbyWeekdays = read("Remind me to buy vitamins when I'm near a pharmacy on weekdays");
+        assertNearby(nearbyWeekdays, "Buy vitamins", "pharmacy");
+        assertNull(nearbyWeekdays.window.startMin);
+        assertNull(nearbyWeekdays.window.endMin);
+        assertEquals(TimeWindow.WEEKDAYS, nearbyWeekdays.window.daysMask);
+
+        Command leaveRange = read("Remind me to lock up when I leave work between 5pm and 8pm");
+        assertPlace(leaveRange, "work", PlaceTrigger.LEAVING, "Lock up");
+        assertEquals(Integer.valueOf(17 * 60), leaveRange.window.startMin);
+        assertEquals(Integer.valueOf(20 * 60), leaveRange.window.endMin);
+
+        Command weekendBefore = read("Remind me when I get home before 9pm on weekends to call dad");
+        assertPlace(weekendBefore, "home", PlaceTrigger.ARRIVING, "Call dad");
+        assertNull(weekendBefore.window.startMin);
+        assertEquals(Integer.valueOf(21 * 60), weekendBefore.window.endMin);
+        assertEquals(TimeWindow.WEEKENDS, weekendBefore.window.daysMask);
     }
 }

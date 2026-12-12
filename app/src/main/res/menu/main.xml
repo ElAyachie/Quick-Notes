@@ -28,9 +28,15 @@
         android:title="@string/reminders"
         app:showAsAction="never" />
     <item
-        android:id="@id/settingsFragment"
+        android:id="@id/trashFragment"
         android:menuCategory="secondary"
         android:orderInCategory="101"
+        android:title="@string/trash"
+        app:showAsAction="never" />
+    <item
+        android:id="@id/settingsFragment"
+        android:menuCategory="secondary"
+        android:orderInCategory="102"
         android:title="@string/settings"
         app:showAsAction="never" />
 </menu>

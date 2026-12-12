@@ -4,17 +4,25 @@ A running record of what was done to Quick Notes, the decisions behind it, and w
 still open. Newest work is at the bottom of the timeline. Add an entry when a piece of
 work is finished.
 
-## Where things stand (2026-12-08)
+## Where things stand (2026-12-09)
 
-`master` holds everything through **3.3.1** (version code 61, database version 9), released as
-`v3.3.1` on GitHub Releases: notes in folders, time/repeating/weekday reminders with quick presets
-and snooze, arriving/leaving location reminders with Google Places + Photon search and saved places,
-Quick Add by voice or typing, on-device semantic + keyword + reminder search, and nearby reminders
-("remind near any kind of place while out").
+Branch `v3.4-features` builds **3.4** (version code 62, database version 11) on top of `3.3.1`:
+active reminders in the note editor and on note cards, interactive checklists with nearby reminder
+auto-complete, one-tap Directions on nearby alerts, Android Share Sheet (`ACTION_SEND` including
+Google Maps links), Reminder Health Banner, inline smart reminder suggestion pills, zero-cost
+Related notes in the editor, "Errands near me" map with open/closed status, flexible quiet zones
+(`saved_places.mute_nearby`), "Pause nearby alerts for today", reverse-geocoded dropped pins,
+expanded Settings, place + time-window reminders (location, nearby, and Quick Add), safer folder
+management (rename, move-to-Unclassified or move-to-Trash), 30-day Trash with Undo snackbar,
+pin-to-top and note sorting, History actions ("Clear history" and "Remind again"), upgraded
+"Make Note" tab with quick reminder pills and draft preservation, home-screen widgets (Quick Add
+and Upcoming Reminders), launcher app shortcuts, Quick Settings tile, local JSON backup/restore
+and Markdown ZIP export, keyboard-compacted place picker panel, R8 code/resource shrinking
+(27.4 MB ARM release APK, down from ~31 MB), and `AGENTS.md` project instructions.
 
-149 JVM tests and 38 device tests (database, migrations 1→9, search quality, reminder search) pass
-on `QuickNotes_Test`, and Nearby Reminders has been verified end-to-end on the emulator in light
-and dark theme.
+184 JVM tests and 40 connected device tests (database, migrations 1→11, search quality, reminder
+search) pass on `QuickNotes_Test`, `lintDebug` passes with 0 errors, and all screens have been
+verified on the emulator in light and dark theme.
 
 ## What the app does today
 
@@ -324,6 +332,107 @@ succeeded on 2026-11-29), bumped to **3.3.1** (version code 61):
   recorded `skipped=1`), and immediate unwatching upon deleting the last nearby-reminder note.
 - Updated `README.md`, `CLAUDE.md` (DB version 9 and Nearby Reminders details) and this file.
 
+### 2026-12-08: v3.4 brainstorm features (branch `v3.4-features`)
+
+Implemented the v3.4 feature set plus Smart Suggestions, Related Notes, Errands Near Me map, and
+Nearby/Settings polish, bumping to **3.4** (version code 62, database version 10):
+
+- **Active reminders in the note editor and note cards:** Note cards in folder lists show a subtle
+  badge for active reminders (and format checklist items with `☐`/`☑` previews). The note editor
+  shows a compact chip bar of waiting reminders for that note, tappable to edit, mark done, or
+  delete.
+- **Interactive checklists (`Checklist`):** Stored as Markdown-style `- [ ]` / `- [x]` lines inside
+  note text so existing search and indexing continue to work unchanged. Toolbar icon toggles between
+  interactive checklist view (checkboxes, strike-through, auto-save on toggle, Enter for next item)
+  and plain text. Checking off the last item on a note with a waiting nearby reminder offers a
+  one-tap `"Mark reminder done"` snackbar.
+- **One-tap Directions on nearby alerts (`DirectionsIntent`):** Nearby notifications now include a
+  `Directions` button preferring `google.navigation:` with fallbacks to `geo:` and Google Maps web
+  directions.
+- **Android Share Sheet (`SharedTextParser`):** `MainActivity` accepts `ACTION_SEND` (`text/plain`)
+  from other apps. Shared Google Maps URLs (including `maps.app.goo.gl` redirects and `geo:` links)
+  extract coordinates and place name and show a one-tap `"Pin <place> on map"` chip in the editor
+  that pre-drops the pin in the place picker.
+- **Reminder Health Banner (`ReminderHealth`):** Shown on the Reminders Upcoming tab only when a
+  waiting reminder is blocked (notifications off, device location off, background location revoked,
+  or exact alarms off), with a one-tap `Fix` button opening the matching system settings screen.
+- **Smart reminder suggestion pills (`NoteReminderSuggestions`):** Debounced analysis of note title
+  and text using `SpokenTime` and `ErrandGuess` offers dismissible one-tap chips (e.g., *"Remind
+  tomorrow 9:00 AM?"*, *"Remind near any pharmacy?"*) without opening menus.
+- **Zero-cost Related notes (`SemanticRanker.rankRelated`):** Compares the open note's already
+  stored passage embeddings against other notes on the search thread (no model inference or network
+  calls) and shows up to 4 related note chips at the bottom of the editor.
+- **"Errands near me" map (`ErrandsMapFragment`, `ErrandPins`):** Opened from the Reminders toolbar
+  map icon. Plots waiting location reminders (with radius circles) and nearby-kind spots with
+  Open/Closed status from `OpeningHours`, filter chips (`All`, `Open now`, `Pinned`, `Nearby`), and
+  a tap detail card with `Directions`, `Open note`, and `Done`. Reads cached pins on the fast
+  database thread so markers appear immediately without waiting behind `NearbyRefreshJob`.
+- **Flexible quiet zones & Pause for today (DB v10):** Added `saved_places.mute_nearby`
+  (`MIGRATION_9_10`, automatically migrating existing `"Home"` places to muted) so any saved place
+  (Home, Work, School) can mute nearby errands via its long-press menu; muted chips display a muted
+  bell icon. Added a `"Pause nearby alerts for today"` switch (auto-resumes at next local midnight)
+  on Reminders and in Settings.
+- **Reverse-geocoded dropped pins (`ReverseGeocoder`):** Tapping a blank spot on the place picker
+  map fills in a short street/place name via Android's `Geocoder` with a Photon reverse fallback,
+  without overwriting user-typed names.
+- **Expanded Settings (`AppSettings`):** Added Appearance, Reminders (short/long snooze lengths,
+  default place radius), and Nearby errands (pause for today, quiet window between alerts, nearby
+  alert distance) preferences wired into `ReminderNotifier`, `ReminderActionReceiver`,
+  `PlacePickerViewModel`, `QuickAddViewModel`, and `NearbyWatcher`.
+- **Verified on `QuickNotes_Test`:** `lintDebug` (zero new warnings), 172 JVM unit tests, and 39
+  connected device tests (including `MigrationTest` 1→10) passed. Visually verified in light and
+  dark themes: Google Maps Share Sheet, note card badges, interactive checklists with auto-complete
+  snackbar, active reminder chips, smart suggestions, Related notes strip, Reminder Health Banner
+  priority progression, Pause switch, Errands Near Me map, muted saved-place chips, and expanded
+  Settings.
+
+### 2026-12-09: Remaining brainstorm features and polish (branch `v3.4-features`, DB v11)
+
+Completed the remaining brainstormed features and under-the-hood improvements on `v3.4-features`
+(bumping database to **version 11**, `MIGRATION_10_11`):
+
+- **Place + time window reminders (`TimeWindow`, `TimeWindowPicker`, `SpokenWindow`):** Location
+  and nearby reminders can optionally be constrained to active hours (open-ended after/before,
+  daytime, or overnight ranges) and days of the week (`Weekdays`, `Weekends`, or custom days).
+  Enforced in `ReminderRepository.fire` (location crossings outside the window stay quietly armed)
+  and `NearbyPolicy.choose`. Configurable from the place picker, nearby kinds picker, and natural
+  language in Quick Add (e.g., *"when I get home after 6pm"*, *"near a pharmacy on weekdays"*).
+- **Safer folder and note management + 30-day Trash (`TrashFragment`):**
+  - Long-pressing a folder offers **Rename** and a safer **Delete** dialog choosing between
+    *"Move notes to Unclassified"* and *"Move notes to Trash"*.
+  - Deleting a note moves it to a 30-day Trash (`notes.deleted_at`), suspends its alarms/geofences,
+    hides it from lists/search/widgets, and shows an **Undo** snackbar; restoring re-indexes it and
+    reschedules its waiting reminders. Expired trash (>30 days) auto-purges at startup.
+  - Added **Pin to top** (`notes.pinned`, with pin badge on note cards) and persisted folder **Sort**
+    options (*Recently edited*, *Title A–Z*, *Date created*).
+- **History actions (`RemindersFragment`):** Added *"Clear history"* in the toolbar menu on the
+  History tab and tapping a fired reminder now offers *"Remind again"* (re-opening the time picker,
+  pre-filled place picker, or pre-filled nearby kinds picker), *"Open note"*, and *"Remove from
+  history"*.
+- **Upgraded "Make Note" start tab (`QuickNoteFragment`, `QuickNoteViewModel`):** Added quick
+  **Time**, **Place**, and **Nearby** reminder pills and automatic draft persistence across tab
+  switches and restarts.
+- **Capture from anywhere on Android (`widget/` package, `shortcuts.xml`):** Added launcher app
+  shortcuts (*Quick add*, *New note*, *Search*), an Android Quick Settings tile
+  (`QuickAddTileService`), a compact **Quick Add** home-screen widget (`QuickAddWidgetProvider`),
+  and a scrollable **Upcoming Reminders** home-screen widget (`RemindersWidgetProvider` +
+  `RemindersWidgetService`) that refreshes automatically when reminders or notes change.
+- **Backup & export/import (`backup/BackupCodec`, `backup/BackupRepository`):** Added a *Backup &
+  export* section in Settings using Android SAF to export/import full JSON backups (folders, active
+  notes, saved places, reminders with time windows — transactional duplicate-safe merge) and export
+  all notes as a folder-structured Markdown `.zip`.
+- **Place picker compaction, R8 shrinking & docs:** Collapsed secondary bottom-panel rows in
+  `PlacePickerFragment` while the keyboard is open on the place name field; enabled R8 code and
+  resource shrinking (`minifyEnabled true`, `shrinkResources true`) with MediaPipe and
+  opening-hours keep rules in `app/proguard-rules.pro` (reducing the ARM release APK from ~31 MB to
+  27.4 MB); moved project instructions from `CLAUDE.md` to `AGENTS.md` (with `CLAUDE.md` containing
+  `@AGENTS.md`).
+- **Verified on `QuickNotes_Test`:** 184 JVM unit tests, `lintDebug` (0 errors), `assembleDebug`,
+  `assembleRelease` (R8-minified), and all 40 connected device tests (including `MigrationTest`
+  1→11) passed. Visually verified in light and dark themes: Home with Trash banner, Trash screen,
+  upgraded Make Note tab, pinned note & sort toolbar, time-windowed reminders in Upcoming and Quick
+  Add, History tab, Settings Backup & export, and Place Picker expanded vs keyboard-compacted states.
+
 ## Decisions and their reasons
 
 | Decision | Reason |
@@ -367,23 +476,14 @@ succeeded on 2026-11-29), bumped to **3.3.1** (version code 61):
   by place only after a later refresh or app start. Place coverage depends on OpenStreetMap's
   mapping.
 - Times in searches are English only, like search by meaning.
-- R8 is off (`minifyEnabled false`); turning it on would shrink the APK but needs keep rules
-  for MediaPipe.
 - The place picker's map crashed once on the test emulator, inside Google's legacy map
   renderer (`ArrayIndexOutOfBoundsException` in `android.opengl.Matrix.multiplyMV`, no
   app code in the trace). It did not repeat on the same steps. Not seen on a phone.
-- With the keyboard open in the place picker, the taller panel leaves only a strip of map.
-- The snooze lengths are fixed at 10 minutes and 1 hour.
 - **Google Play:** background location must be declared and justified in the Play
   Console before an update with location reminders is approved.
 - **Nearby reminders real-world driving test:** verified with mock GPS fixes on an emulator, not
   yet during real driving on a physical phone (geofence lag and heading/speed filtering in real
   traffic).
-- Unnamed places still show as coordinates.
-- No "clear history"; entries are removed one at a time. Deleting a note removes its
-  history entries.
-- If location permission is revoked later, location and nearby reminders stop firing with no
-  warning in the app. They are retried on each app start.
 - Target SDK is 36; SDK 37 exists.
 
 ## Ideas discussed but not built
@@ -401,3 +501,63 @@ succeeded on 2026-11-29), bumped to **3.3.1** (version code 61):
   A full-screen alarm-style alert was advised against (Play restricts the permission).
 - A chat that answers questions about the notes, using search to find the passages to answer
   from. The owner named it as a possible next step after search.
+
+### 2026-12-08 brainstorm (logged for future releases)
+
+**Features:**
+- **Interactive checklists inside notes.** Toggleable checkable lines tailored for errands
+  (shopping lists, packing lists); checking off the last item on a note with a waiting nearby
+  reminder can offer one-tap "Mark reminder done".
+- **One-tap "Directions" on nearby alerts + "Errands near me" map.** Add a `Directions` action
+  button to nearby reminder notifications to open navigation straight to the matched place, plus
+  a map view from the Reminders screen plotting all waiting location and nearby reminders around
+  the user with open/closed status.
+- **Capture from anywhere on Android.** Android Share Sheet target (`ACTION_SEND`, pre-filling
+  the pin if shared from Google Maps), home-screen widgets (upcoming reminders list and one-tap
+  voice Quick Add), and launcher app shortcuts / Quick Settings tile (Voice Quick Add, New Note,
+  Search).
+- **Zero-cost "Related notes" + on-device "Ask My Notes".** Show a "Related notes" strip at the
+  bottom of the editor by comparing the current note's existing embeddings against other notes
+  (no extra model or network calls). For Q&A over notes, pair the existing hybrid search and
+  passage retrieval with on-device Gemini Nano (ML Kit GenAI) on supported phones, or keep a
+  single swappable model adapter for an optional cloud model.
+- **Smart reminder suggestion pills while typing.** Reuse `ErrandGuess` and `SpokenTime` in the
+  note editor to show a subtle one-tap chip (e.g., *"Remind near any pharmacy?"* or *"Remind
+  tomorrow 9:00 AM?"*) without opening menus.
+- **Place + time window reminders.** Combine location/nearby triggers with a time or day window
+  (e.g., *"when I get home after 6 PM"*, *"near a pharmacy on weekdays"*).
+- **Backup and export/import.** Local export/import (ZIP of Markdown notes, or full JSON/archive
+  backup including folders, saved places, and reminders), laying groundwork for optional Google
+  Drive sync later.
+
+**UX refinements:**
+- **Show active reminders in the note editor and note cards.** Add a compact reminder chip bar
+  inside the note editor (tap to edit or mark done) and a subtle reminder badge on note cards in
+  folder lists.
+- **Reminder health banner.** Show a warning banner on the Reminders screen only when something
+  blocks delivery (background location revoked, location off, exact alarms off, notifications
+  off), with a one-tap button to fix it.
+- **Upgrade the "Make Note" start tab.** Add quick Time / Place / Nearby reminder pills and
+  draft preservation so the home tab can do more than save a plain note.
+- **Safer folder and note management.** Rename folders; offer *"Move notes to Unclassified"*
+  when deleting a folder; add an Undo snackbar or 30-day Trash instead of permanent immediate
+  deletion; add pin-to-top and sort options (recently edited, A–Z, created) in folder note lists.
+- **Nearby reminders, history, and Settings polish.**
+  - Flexible quiet zones: per-saved-place *"Mute nearby errands here"* toggle (e.g., Work or
+    School, beyond just `"Home"`), plus a quick *"Pause nearby alerts for today"* switch.
+  - History actions: *"Clear history"* and *"Remind again"* on fired reminders.
+  - Auto-name dropped map pins via reverse geocoding instead of showing raw coordinates.
+  - Expand Settings (currently theme-only) with customizable snooze lengths, default geofence
+    radius, and nearby quiet window / alert radius.
+
+**Under-the-hood cleanup:**
+- Compact the place picker's bottom panel while the keyboard is open so more of the map stays
+  visible.
+- Enable R8 code shrinking (`minifyEnabled true`) with MediaPipe keep rules to shrink the ~31 MB
+  release APK.
+- Move project instructions from `CLAUDE.md` to `AGENTS.md` (with `CLAUDE.md` holding
+  `@AGENTS.md`) to match the `Projects` folder convention.
+
+**Candidate v3.4 bundle:** active reminders in the note editor, interactive checklists (with
+nearby auto-complete), one-tap Directions on nearby alerts, Android Share Sheet, and the
+Reminder Health Banner.

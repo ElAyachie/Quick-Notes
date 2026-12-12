@@ -48,4 +48,19 @@ public class SemanticRankerTest {
         assertEquals(4, ranked.get(0).noteId);
         assertEquals(9, ranked.get(1).noteId);
     }
+
+    @Test
+    public void rankRelatedFindsClosestOtherNotesExcludingSelf() {
+        List<SemanticRanker.Passage> passages = Arrays.asList(
+                passage(1, 0, 1, 0),
+                passage(2, 0, 0.9f, 0.2f),
+                passage(3, 0, 0, 1),
+                passage(4, 0, 1, 0.05f));
+
+        List<SemanticRanker.Match> related = SemanticRanker.rankRelated(1, passages, 0.5f, 2);
+
+        assertEquals(2, related.size());
+        assertEquals(4, related.get(0).noteId);
+        assertEquals(2, related.get(1).noteId);
+    }
 }

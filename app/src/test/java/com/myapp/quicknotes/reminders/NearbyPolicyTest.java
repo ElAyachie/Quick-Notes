@@ -203,4 +203,53 @@ public class NearbyPolicyTest {
         assertTrue(NearbyPolicy.isAhead(northish, place("n1", "pharmacy", 50, 200, null)));
         assertFalse(NearbyPolicy.isAhead(northish, place("n1", "pharmacy", 50, -200, null)));
     }
+
+    @Test
+    public void customQuietZoneMutesAnySavedPlaceAndCanUnmuteHome() {
+        KindPlace nextDoor = place("n1", "pharmacy", 60, 0, null);
+        SavedPlace mutedWork = new SavedPlace(1, "Work", LAT, LON, true);
+        assertTrue(NearbyPolicy.choose(Collections.singletonList(MEDICINE),
+                Collections.singletonList(nextDoor), Collections.emptyList(),
+                new NearbyPolicy.Fix(LAT, LON, null, null), Collections.singletonList(mutedWork),
+                WEDNESDAY_3PM, NOW).isEmpty());
+
+        SavedPlace unmutedHome = new SavedPlace(2, "Home", LAT, LON, false);
+        assertEquals(1, NearbyPolicy.choose(Collections.singletonList(MEDICINE),
+                Collections.singletonList(nextDoor), Collections.emptyList(),
+                new NearbyPolicy.Fix(LAT, LON, null, null), Collections.singletonList(unmutedHome),
+                WEDNESDAY_3PM, NOW).size());
+    }
+
+    @Test
+    public void pausedForTodayAndCustomQuietWindowAreRespected() {
+        KindPlace shop = place("n1", "gift shop", 200, 0, null);
+        assertTrue(NearbyPolicy.choose(Collections.singletonList(GIFT),
+                Collections.singletonList(shop), Collections.emptyList(), DRIVING_EAST,
+                Collections.emptyList(), WEDNESDAY_3PM, NOW, NearbyPolicy.QUIET_MILLIS, true)
+                .isEmpty());
+
+        List<NearbyAlert> fortyMinAgo = Collections.singletonList(
+                NearbyAlert.alerted(GIFT.getId(), "n9", NOW - TimeUnit.MINUTES.toMillis(40)));
+        assertEquals(1, NearbyPolicy.choose(Collections.singletonList(GIFT),
+                Collections.singletonList(shop), fortyMinAgo, DRIVING_EAST,
+                Collections.emptyList(), WEDNESDAY_3PM, NOW, TimeUnit.MINUTES.toMillis(30), false)
+                .size());
+    }
+
+    @Test
+    public void timeWindowFiltersNearbyReminders() {
+        KindPlace shop = place("n1", "pharmacy", 200, 0, null);
+        Reminder eveningOnly = MEDICINE.withWindow(
+                new com.myapp.quicknotes.data.TimeWindow(18 * 60, null,
+                        com.myapp.quicknotes.data.DaysOfWeek.NONE));
+        // WEDNESDAY_3PM is outside "after 6pm".
+        assertTrue(choose(Collections.singletonList(eveningOnly),
+                Collections.singletonList(shop), Collections.emptyList(), DRIVING_EAST).isEmpty());
+
+        Reminder weekdayAfternoon = MEDICINE.withWindow(
+                new com.myapp.quicknotes.data.TimeWindow(12 * 60, 17 * 60,
+                        com.myapp.quicknotes.data.TimeWindow.WEEKDAYS));
+        assertEquals(1, choose(Collections.singletonList(weekdayAfternoon),
+                Collections.singletonList(shop), Collections.emptyList(), DRIVING_EAST).size());
+    }
 }

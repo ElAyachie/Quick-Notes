@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 // "Friday at 3", "tonight", "on October 30", "every Monday at 7pm", "every day at 8". English
 // only. Unlike search.TimeQuery, which reads stretches of time to search in, this settles on one
 // moment, and removes the words it used so what is left is the thing to be reminded of.
-final class SpokenTime {
+public final class SpokenTime {
     // A day named without an hour, and an hour with no part of the day, fall at these times.
     private static final LocalTime DEFAULT_TIME = LocalTime.of(9, 0);
     private static final Map<String, DayOfWeek> WEEKDAYS = new HashMap<>();
@@ -113,15 +113,15 @@ final class SpokenTime {
     }
 
     // When a reminder goes off and how it repeats, and the text with those words taken out.
-    static final class Found {
+    public static final class Found {
         // Null when the text names no time.
         @Nullable
-        final Long triggerAt;
-        final Repeat repeat;
-        final int repeatDays;
-        final String rest;
+        public final Long triggerAt;
+        public final Repeat repeat;
+        public final int repeatDays;
+        public final String rest;
 
-        Found(@Nullable Long triggerAt, Repeat repeat, int repeatDays, String rest) {
+        public Found(@Nullable Long triggerAt, Repeat repeat, int repeatDays, String rest) {
             this.triggerAt = triggerAt;
             this.repeat = repeat;
             this.repeatDays = repeatDays;
@@ -149,7 +149,7 @@ final class SpokenTime {
         }
     }
 
-    static Found find(String input, long now, ZoneId zone) {
+    public static Found find(String input, long now, ZoneId zone) {
         Text text = new Text(input);
         ZonedDateTime current = Instant.ofEpochMilli(now).atZone(zone);
         LocalDate today = current.toLocalDate();

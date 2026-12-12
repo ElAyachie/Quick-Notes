@@ -7,6 +7,7 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -16,6 +17,8 @@ import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
@@ -47,7 +50,9 @@ import com.myapp.quicknotes.places.PlaceSuggestion;
 import com.myapp.quicknotes.places.SearchArea;
 import com.myapp.quicknotes.reminders.LocationAccess;
 import com.myapp.quicknotes.ui.common.Formats;
+import com.myapp.quicknotes.ui.common.ReminderText;
 import com.myapp.quicknotes.ui.common.Screens;
+import com.myapp.quicknotes.ui.common.TimeWindowPicker;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -86,6 +91,11 @@ public class PlacePickerFragment extends Fragment {
     // Where the user is, when known: search results are measured from here.
     @Nullable
     private LatLng userLocation;
+    // Bumped on each pin change so slow reverse-geocoding results for an earlier pin are ignored.
+    private int geocodeGeneration;
+    @Nullable
+    private ViewTreeObserver.OnGlobalLayoutListener keyboardListener;
+    private boolean panelCompacted;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -124,11 +134,26 @@ public class PlacePickerFragment extends Fragment {
             }
         });
         binding.placeNameLayout.setEndIconOnClickListener(button -> saveOrEditChosenPlace());
+        binding.timeWindowButton.setOnClickListener(button -> TimeWindowPicker.show(
+                requireContext(), viewModel.getTimeWindow(), picked -> {
+                    viewModel.setTimeWindow(picked);
+                    showTimeWindow();
+                }));
         binding.setReminderButton.setOnClickListener(button -> setReminder());
         if (viewModel.isEditing()) {
             binding.setReminderButton.setText(R.string.save_changes);
         }
         boolean firstTime = savedInstanceState == null;
+        if (firstTime && !viewModel.isEditing()) {
+            if (viewModel.getInitialPlaceName() != null) {
+                fillInName(viewModel.getInitialPlaceName());
+            }
+            if (viewModel.getInitialRepeat()) {
+                binding.repeatSwitch.setChecked(true);
+            }
+        }
+        showTimeWindow();
+        setUpKeyboardCompaction();
         viewModel.getEditedReminder().observe(getViewLifecycleOwner(), reminder -> {
             // The text field and switch keep what the user entered across a rotation.
             if (firstTime) {
@@ -137,6 +162,7 @@ public class PlacePickerFragment extends Fragment {
             }
             binding.radiusSlider.setValue(viewModel.getRadiusMeters());
             showPlaceTrigger();
+            showTimeWindow();
             showPlace();
             if (firstTime) {
                 showEditedPlaceOnMap();
@@ -157,11 +183,51 @@ public class PlacePickerFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (binding != null && keyboardListener != null) {
+            binding.getRoot().getViewTreeObserver().removeOnGlobalLayoutListener(keyboardListener);
+            keyboardListener = null;
+        }
         super.onDestroyView();
         binding = null;
         map = null;
         pin = null;
         circle = null;
+    }
+
+    private void showTimeWindow() {
+        if (binding == null) {
+            return;
+        }
+        binding.timeWindowButton.setText(getString(R.string.time_window_row_label,
+                ReminderText.windowLabel(requireContext(), viewModel.getTimeWindow())));
+    }
+
+    // While typing a place name, collapse the secondary rows of the bottom panel so more of the
+    // map stays visible above the keyboard.
+    private void setUpKeyboardCompaction() {
+        keyboardListener = () -> {
+            if (binding == null) {
+                return;
+            }
+            WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(binding.getRoot());
+            boolean imeOpen = insets != null && insets.isVisible(WindowInsetsCompat.Type.ime());
+            boolean compact = imeOpen && binding.placeNameInput.hasFocus()
+                    && !binding.searchView.isShowing();
+            if (compact != panelCompacted) {
+                panelCompacted = compact;
+                int visibility = compact ? View.GONE : View.VISIBLE;
+                binding.placeDetailsGroup.setVisibility(visibility);
+                binding.placeOptionsGroup.setVisibility(visibility);
+                int padTop = Math.round((compact ? 10 : 16)
+                        * getResources().getDisplayMetrics().density);
+                binding.bottomPanelContent.setPadding(
+                        binding.bottomPanelContent.getPaddingLeft(),
+                        padTop,
+                        binding.bottomPanelContent.getPaddingRight(),
+                        binding.bottomPanelContent.getPaddingBottom());
+            }
+        };
+        binding.getRoot().getViewTreeObserver().addOnGlobalLayoutListener(keyboardListener);
     }
 
     @SuppressLint("MissingPermission")
@@ -186,8 +252,15 @@ public class PlacePickerFragment extends Fragment {
             viewModel.setPlace(place);
             showPlace();
             keepCircleInView();
+            int generation = ++geocodeGeneration;
+            viewModel.reverseGeocode(place, name -> {
+                if (binding != null && generation == geocodeGeneration && name != null) {
+                    fillInName(name);
+                }
+            });
         });
         map.setOnPoiClickListener(poi -> {
+            geocodeGeneration++;
             viewModel.setPlace(poi.latLng);
             // Map labels can run over two lines.
             fillInName(poi.name.replace('\n', ' ').trim());
@@ -196,7 +269,12 @@ public class PlacePickerFragment extends Fragment {
         });
         showPlace();
         if (firstTime) {
-            showEditedPlaceOnMap();
+            if (viewModel.isEditing()) {
+                showEditedPlaceOnMap();
+            } else if (viewModel.getPlace() != null) {
+                map.moveCamera(CameraUpdateFactory.newLatLngZoom(
+                        viewModel.getPlace(), CHOSEN_PLACE_ZOOM));
+            }
         }
         if (!LocationAccess.hasPreciseLocation(requireContext())) {
             return;
@@ -317,6 +395,7 @@ public class PlacePickerFragment extends Fragment {
             }
             binding.searchView.hide();
             binding.searchBar.setText(place.getName());
+            geocodeGeneration++;
             viewModel.setPlace(location);
             fillInName(place.getName());
             showPlace();
@@ -340,7 +419,11 @@ public class PlacePickerFragment extends Fragment {
             Chip chip = (Chip) getLayoutInflater().inflate(
                     R.layout.chip_place, binding.placeChips, false);
             chip.setText(place.getName());
-            chip.setChipIconResource(PlaceSuggestionAdapter.iconFor(place.getKind()));
+            SavedPlace saved = place.getKind() == PlaceSuggestion.Kind.SAVED
+                    ? viewModel.savedPlaceWithId(place.getSavedPlaceId()) : null;
+            chip.setChipIconResource(saved != null && saved.isMuteNearby()
+                    ? R.drawable.ic_notifications_off
+                    : PlaceSuggestionAdapter.iconFor(place.getKind()));
             chip.setOnClickListener(button -> choose(place));
             chip.setOnLongClickListener(button -> {
                 showPlaceOptions(place);
@@ -393,14 +476,21 @@ public class PlacePickerFragment extends Fragment {
     }
 
     private void showSavedPlaceOptions(SavedPlace saved) {
+        String muteToggle = getString(saved.isMuteNearby()
+                ? R.string.allow_nearby_here : R.string.mute_nearby_here);
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(saved.getName())
                 .setItems(new CharSequence[]{
-                                getString(R.string.rename), getString(R.string.remove)},
+                                getString(R.string.rename), muteToggle, getString(R.string.remove)},
                         (dialog, which) -> {
                             if (which == 0) {
                                 askForPlaceName(R.string.rename_place_title, saved.getName(),
                                         name -> viewModel.renamePlace(saved, name));
+                            } else if (which == 1) {
+                                boolean next = !saved.isMuteNearby();
+                                viewModel.setMuteNearby(saved, next);
+                                toast(getString(next ? R.string.nearby_muted_at_place
+                                        : R.string.nearby_allowed_at_place, saved.getName()));
                             } else {
                                 viewModel.removePlace(saved);
                                 toast(getString(R.string.place_removed, saved.getName()));

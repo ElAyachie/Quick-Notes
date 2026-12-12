@@ -1,11 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
-    <ListPreference
-        app:defaultValue="system"
-        app:entries="@array/theme_names"
-        app:entryValues="@array/theme_values"
+    <PreferenceCategory
         app:iconSpaceReserved="false"
-        app:key="theme"
-        app:title="@string/theme"
-        app:useSimpleSummaryProvider="true" />
+        app:title="@string/settings_category_appearance">
+        <ListPreference
+            app:defaultValue="system"
+            app:entries="@array/theme_names"
+            app:entryValues="@array/theme_values"
+            app:iconSpaceReserved="false"
+            app:key="theme"
+            app:title="@string/theme"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_category_reminders">
+        <ListPreference
+            app:defaultValue="10"
+            app:entries="@array/snooze_short_names"
+            app:entryValues="@array/snooze_short_values"
+            app:iconSpaceReserved="false"
+            app:key="snooze_short_minutes"
+            app:title="@string/settings_snooze_short"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:defaultValue="60"
+            app:entries="@array/snooze_long_names"
+            app:entryValues="@array/snooze_long_values"
+            app:iconSpaceReserved="false"
+            app:key="snooze_long_minutes"
+            app:title="@string/settings_snooze_long"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:defaultValue="200"
+            app:entries="@array/geofence_radius_names"
+            app:entryValues="@array/geofence_radius_values"
+            app:iconSpaceReserved="false"
+            app:key="default_geofence_radius"
+            app:title="@string/settings_default_radius"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_category_nearby">
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="nearby_paused_today"
+            app:summaryOff="@string/settings_pause_nearby_off"
+            app:summaryOn="@string/settings_pause_nearby_on"
+            app:title="@string/pause_nearby_for_today" />
+        <ListPreference
+            app:defaultValue="120"
+            app:entries="@array/nearby_quiet_names"
+            app:entryValues="@array/nearby_quiet_values"
+            app:iconSpaceReserved="false"
+            app:key="nearby_quiet_minutes"
+            app:title="@string/settings_nearby_quiet"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:defaultValue="300"
+            app:entries="@array/nearby_radius_names"
+            app:entryValues="@array/nearby_radius_values"
+            app:iconSpaceReserved="false"
+            app:key="nearby_alert_radius"
+            app:title="@string/settings_nearby_radius"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_category_backup">
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="backup_export_json"
+            app:summary="@string/settings_export_backup_summary"
+            app:title="@string/settings_export_backup" />
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="backup_import_json"
+            app:summary="@string/settings_import_backup_summary"
+            app:title="@string/settings_import_backup" />
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="backup_export_markdown"
+            app:summary="@string/settings_export_markdown_summary"
+            app:title="@string/settings_export_markdown" />
+    </PreferenceCategory>
 </PreferenceScreen>

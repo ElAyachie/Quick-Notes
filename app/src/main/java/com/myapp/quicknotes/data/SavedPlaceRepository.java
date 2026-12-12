@@ -38,6 +38,10 @@ public class SavedPlaceRepository {
         executors.io().execute(() -> savedPlaceDao.update(place.renamed(newName)));
     }
 
+    public void setMuteNearby(SavedPlace place, boolean muteNearby) {
+        executors.io().execute(() -> savedPlaceDao.update(place.withMuteNearby(muteNearby)));
+    }
+
     public void delete(SavedPlace place) {
         executors.io().execute(() -> savedPlaceDao.deleteById(place.getId()));
     }

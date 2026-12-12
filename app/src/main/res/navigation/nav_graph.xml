@@ -63,9 +63,19 @@
         android:label="@string/reminders" />
 
     <fragment
+        android:id="@+id/errandsMapFragment"
+        android:name="com.myapp.quicknotes.ui.reminders.ErrandsMapFragment"
+        android:label="@string/errands_near_me" />
+
+    <fragment
         android:id="@+id/settingsFragment"
         android:name="com.myapp.quicknotes.ui.settings.SettingsFragment"
         android:label="@string/settings" />
+
+    <fragment
+        android:id="@+id/trashFragment"
+        android:name="com.myapp.quicknotes.ui.trash.TrashFragment"
+        android:label="@string/trash" />
 
     <!-- Opened from the toolbar's microphone. -->
     <fragment

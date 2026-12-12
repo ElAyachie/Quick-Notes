@@ -4,9 +4,15 @@ A note-taking app for Android whose notes can remind you of themselves.
 
 ## What it does
 
-- **Notes** — create, edit, delete, and move between folders.
-- **Folders** — create and delete. Deleting a folder deletes the notes in it. The
-  "Unclassified" folder always exists.
+- **Notes & checklists** — create, edit, pin to top, sort (recently edited, A–Z, created),
+  move between folders, or toggle any note into an interactive checklist (stored as Markdown
+  `- [ ]` / `- [x]` lines so search keeps working). Checking off the last item on a note with
+  a waiting nearby reminder offers one-tap completion. Deleted notes stay in a **30-day Trash**
+  with an Undo snackbar instead of disappearing immediately.
+- **Folders** — create, rename, and delete safely (choosing whether to move notes to
+  "Unclassified" or Trash). The "Unclassified" folder always exists.
+- **Make Note start tab** — write a note right on launch with automatic draft preservation
+  and quick Time, Place, and Nearby reminder pills.
 - **Time reminders** — attach a date and time to a note; a notification shows the note
   when the time comes, and tapping it opens the note. "Later today", "Tomorrow morning"
   and "Next week" set one in a single tap. A time reminder can repeat every day, week,
@@ -15,40 +21,52 @@ A note-taking app for Android whose notes can remind you of themselves.
 - **Location reminders** — pick a place on a map and how close counts as being there
   (100 m to 2 km); the note is shown when you arrive, or when you leave, even if the app
   is closed. An arriving reminder set while you are already at the place waits for your
-  next visit. It can fire once, or every time.
+  next visit. Can fire once or every visit, and optionally only during an **active time/day
+  window** (such as *"After 6:00 PM · Weekdays"*). Dropping a pin on a blank spot
+  auto-names it via reverse geocoding.
 - **Nearby reminders** — remind you near *any* place of chosen kinds (pharmacy, gift shop,
-  supermarket, and about 35 others) while you're out, until you mark it done. Uses rolling
-  geofences on the nearest places from OpenStreetMap, skipping places behind you while
-  driving, closed places (from opening hours), places near your saved "Home", and any
-  place dismissed with "Not this one", with a two-hour quiet period after each alert.
-  When set from a note, kinds matching the note's text come pre-selected.
-- **Snooze** — a reminder's notification has "Done", "In 10 min" and "In 1 hour" buttons,
-  so it can be put off without opening the app.
+  supermarket, and about 35 others) while you're out, optionally within an active time/day
+  window, until you mark it done. Uses rolling geofences on the nearest places from
+  OpenStreetMap, skipping places behind you while driving, closed places (from opening
+  hours), muted quiet zones (any saved place marked *"Mute nearby errands here"*, such as
+  Home or Work), alerts while paused for today, and any place dismissed with "Not this one",
+  with a configurable quiet window between alerts. Nearby notifications include one-tap
+  **Directions**, **Done**, and **Not this one**.
+- **Errands near me map** — opened from the Reminders toolbar, plotting all waiting location
+  and nearby errands around you with live Open/Closed badges, filters (*All*, *Open now*,
+  *Pinned*, *Nearby*), and one-tap Directions.
+- **Smart suggestions, active chips & related notes** — the note editor shows active
+  reminders as tappable chips (and as badges on note cards), suggests one-tap Time or Nearby
+  reminders while you type, and displays a zero-cost **Related notes** strip computed from
+  your notes' existing on-device embeddings.
+- **Snooze** — a reminder's notification has "Done" and two configurable snooze buttons
+  (default 10 min and 1 hour), so it can be put off without opening the app.
 - **Search** — across all folders, by words and by meaning: "doctor" finds a note about a
   cardiology appointment that never uses the word. It also searches reminders: "tomorrow"
-  finds what is due tomorrow, and "Target" or "pharmacy" finds a note whose location reminder
-  is near one, even if you never named the place. Each result says why it was found. See
-  [How search works](#how-search-works).
-- **Place search** — the place picker has a search box like a map app's: type an address or a
-  name such as "Walgreens" and it suggests matching places, nearest first, with how far away
-  each is. Results come from Google Places, or from OpenStreetMap when Google can't be reached.
-- **Saved places** — the bookmark in the place name field saves a place under a name (Home,
-  Work). Saved places, and the named places of recent reminders, sit as chips under the search
-  box and at the top of the search list, so a common place is one tap. Long press one to
-  rename or remove it.
-- **Quick add, by voice or typing** — the microphone in the toolbar takes a whole request:
-  "Set me a location reminder for Walgreens to grab medicine and milk", "Remind me tomorrow at
-  9am to call the dentist", "Every Monday at 7pm take out the trash", "Remind me to get a gift
-  for Sara when I'm near a gift shop". The app shows what it
-  understood (the note, and when or where), finds the place nearest you, and saves nothing until
-  you confirm. It reads common English phrasings on the phone; anything it can't place or time
-  can be picked on the map or the clock.
-- **Place picker shortcuts** — tapping a shop or landmark's icon on the map chooses it and
-  fills in its name.
-- **Reminders screen** — "Upcoming" lists the reminders still waiting; tap one to edit
-  it, open its note or delete it. "History" lists the ones that have fired.
-- Reminders survive a reboot.
-- **Light and dark theme**, or follow the system.
+  finds what is due tomorrow, and "Target" or "pharmacy" finds a note whose location or
+  nearby reminder matches, even if you never named the place. Each result says why it was
+  found. See [How search works](#how-search-works).
+- **Place search & saved places** — the place picker has a search box like a map app's
+  (Google Places, with OpenStreetMap Photon fallback, sorted nearest first) plus saved-place
+  and recent-place chips. Long press any saved place to rename, remove, or toggle nearby
+  muting there.
+- **Quick add, by voice or typing** — the microphone in the toolbar (or launcher shortcut,
+  Quick Settings tile, or home-screen widget) takes a whole request:
+  *"Set me a location reminder for Walgreens to grab medicine and milk"*,
+  *"Remind me tomorrow at 9am to call the dentist"*,
+  *"Remind me to water the plants when I get home after 6pm"*,
+  *"Remind me to buy vitamins when I'm near a pharmacy on weekdays"*.
+  The app shows what it understood on a confirmation card and saves nothing until you confirm.
+- **Capture from anywhere** — Android **Share Sheet** support (sharing a Google Maps link
+  offers a one-tap *"Pin on map"* chip), **Upcoming Reminders** and **Quick Add**
+  home-screen widgets, launcher app shortcuts, and an Android **Quick Settings tile**.
+- **Reminders screen** — "Upcoming" lists waiting reminders with a **Reminder Health Banner**
+  when permissions or location/notifications block delivery, plus a *"Pause nearby alerts for
+  today"* toggle. "History" lists fired reminders with **Remind again** and **Clear history**.
+- **Backup & export** — export/import full local JSON backups (folders, notes, saved places,
+  and reminders) or export all notes as a folder-structured Markdown `.zip` from Settings.
+- **Settings & themes** — light, dark, or system theme, plus customizable snooze lengths,
+  default place radius, nearby alert distance, and quiet window. Reminders survive a reboot.
 
 ## Download
 
@@ -67,12 +85,14 @@ Java, XML layouts, a single activity. Everything lives under
 
 | Package | What's in it |
 |---|---|
-| `data` | The Room database: `Folder`, `Note` and `Reminder` tables, the search tables (`NoteChunk`, `NoteFts`), the nearby-place tables (`PlaceLookup`, `NearbyPlace`), the nearby-reminder tables (`KindLookup`, `KindPlace`, `NearbyAlert`), the user's `SavedPlace`s, their DAOs, and one repository per table. Repositories are the only way the rest of the app touches data. |
-| `reminders` | `ReminderScheduler` hands a reminder to the system: an alarm for a time, a geofence (Google Play services) for a place. `NearbyWatcher`, `NearbyPolicy` and `NearbyRefreshJob` manage rolling geofences and filtering for nearby reminders. `ReminderAlarmReceiver` and `GeofenceReceiver` run when one comes due, `ReminderNotifier` shows the notification, `ReminderActionReceiver` handles the notification's buttons, `ReminderRestoreReceiver` re-schedules everything after a reboot or app update. |
-| `search` | Search by meaning, by words and by reminders: splitting notes into passages, the on-device embedding model, reading times in a query, matching reminders, ranking and merging. See [How search works](#how-search-works). |
-| `places` | Looking up what is near a location reminder's place and where places of chosen kinds are per map tile on OpenStreetMap, guessing errand kinds from note text, checking opening hours, and searching for a place by name or address for the place picker (`PlaceSearchRepository`: Google Places, with OpenStreetMap's Photon when Google fails). |
-| `command` | Reading a spoken or typed request into a note and reminder: `RuleCommandReader` (patterns, English) behind the `CommandReader` interface, with `SpokenTime` for times. |
-| `ui` | `MainActivity` owns the toolbar; each screen is a fragment with a view model (`home`, `notes`, `editor`, `placepicker`, `quickadd`, `reminders`, `search`, `settings`). Screens are wired together in `res/navigation/nav_graph.xml`. |
+| `data` | The Room database: `Folder`, `Note` (with pin-to-top and 30-day Trash), `Reminder` (with optional `TimeWindow`), the search tables (`NoteChunk`, `NoteFts`), nearby-place tables (`PlaceLookup`, `NearbyPlace`), nearby-reminder tables (`KindLookup`, `KindPlace`, `NearbyAlert`), `SavedPlace`s (with quiet-zone muting), DAOs, and repositories. Repositories are the only way the rest of the app touches data. |
+| `reminders` | `ReminderScheduler` (alarms and geofences), `NearbyWatcher`, `NearbyPolicy` and `NearbyRefreshJob` (rolling geofences and filtering for nearby reminders), `ReminderHealth`, `DirectionsIntent`, receivers (`ReminderAlarmReceiver`, `GeofenceReceiver`, `ReminderActionReceiver`, `ReminderRestoreReceiver`), and `ReminderNotifier`. |
+| `search` | Search by meaning, by words and by reminders, plus zero-cost related notes: passage chunking, on-device MediaPipe embeddings, time/reminder matching, ranking and reciprocal rank fusion. See [How search works](#how-search-works). |
+| `places` | OpenStreetMap nearby/kind lookups, `ErrandGuess`, `OpeningHours`, `PlaceSearchRepository` (Google Places with Photon fallback), `ReverseGeocoder`, and `SharedTextParser` for Google Maps Share Sheet links. |
+| `command` | Reading a spoken or typed request into a note and reminder: `RuleCommandReader` behind `CommandReader`, with `SpokenTime` for exact times and `SpokenWindow` for active place/nearby time windows. |
+| `backup` | `BackupCodec` (full JSON backup codec and Markdown ZIP archive writer) and `BackupRepository` (transactional duplicate-safe merge import and SAF export). |
+| `widget` | `QuickAddWidgetProvider`, `RemindersWidgetProvider` / `RemindersWidgetService`, and `QuickAddTileService` (Quick Settings tile). |
+| `ui` | `MainActivity` owns the toolbar and Share Sheet / shortcut / widget intents; each screen is a fragment with a view model (`home`, `notes`, `trash`, `editor`, `placepicker`, `quickadd`, `reminders` including `ErrandsMapFragment`, `search`, `settings`). |
 | (root) | `QuickNotesApp` and `AppContainer` build the database, repositories and reminder classes once and share them. |
 
 A reminder stores the id of its note, not a copy of the text, so the notification always
@@ -187,9 +207,9 @@ the model (how often it runs, how long it takes), as its
 [privacy notice](https://developers.google.com/edge/mediapipe/solutions/tasks#mediapipe_tasks_privacy_notice)
 describes; the library offers no way to turn this off.
 
-The release APK is 31 MB, of which 17 MB is MediaPipe's native library (for 64-bit and 32-bit
-ARM) and 6 MB the model. Release builds leave out the x86 libraries, which only emulators use;
-with them it was 58 MB.
+The R8-minified release APK is ~27 MB, of which 17 MB is MediaPipe's native library (for
+64-bit and 32-bit ARM) and 6 MB the model. Release builds leave out the x86 libraries, which
+only emulators use; with them it was 58 MB.
 
 If the model ever crashes the app (native code can't be caught), the next start notices that
 the first attempt never finished, and search falls back to words only on that device instead
