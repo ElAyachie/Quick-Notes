@@ -332,10 +332,10 @@ succeeded on 2026-11-29), bumped to **3.3.1** (version code 61):
   recorded `skipped=1`), and immediate unwatching upon deleting the last nearby-reminder note.
 - Updated `README.md`, `CLAUDE.md` (DB version 9 and Nearby Reminders details) and this file.
 
-### 2026-12-08: v3.4 brainstorm features (branch `v3.4-features`)
+### 2026-12-08: v3.4 features — checklists, errands map, suggestions, related notes, share sheet & settings (branch `v3.4-features`)
 
-Implemented the v3.4 feature set plus Smart Suggestions, Related Notes, Errands Near Me map, and
-Nearby/Settings polish, bumping to **3.4** (version code 62, database version 10):
+Implemented the first set of 3.4 features (Smart Suggestions, Related Notes, Errands Near Me map,
+and Nearby/Settings polish), bumping to **3.4** (version code 62, database version 10):
 
 - **Active reminders in the note editor and note cards:** Note cards in folder lists show a subtle
   badge for active reminders (and format checklist items with `☐`/`☑` previews). The note editor
@@ -386,9 +386,9 @@ Nearby/Settings polish, bumping to **3.4** (version code 62, database version 10
   priority progression, Pause switch, Errands Near Me map, muted saved-place chips, and expanded
   Settings.
 
-### 2026-12-09: Remaining brainstorm features and polish (branch `v3.4-features`, DB v11)
+### 2026-12-09: v3.4 features — time windows, trash, widgets, backup & R8 (branch `v3.4-features`, DB v11)
 
-Completed the remaining brainstormed features and under-the-hood improvements on `v3.4-features`
+Completed the second set of 3.4 features and under-the-hood improvements on `v3.4-features`
 (bumping database to **version 11**, `MIGRATION_10_11`):
 
 - **Place + time window reminders (`TimeWindow`, `TimeWindowPicker`, `SpokenWindow`):** Location
@@ -485,79 +485,3 @@ Completed the remaining brainstormed features and under-the-hood improvements on
   yet during real driving on a physical phone (geofence lag and heading/speed filtering in real
   traffic).
 - Target SDK is 36; SDK 37 exists.
-
-## Ideas discussed but not built
-
-- **An iOS version.** Feasible, but a rewrite in Swift, not a port. iOS shows a local
-  notification without running app code, so history and "next occurrence" would need a
-  different design. It needs a Mac to build; free options are GitHub's Mac runners
-  (build and simulator only). Publishing needs the Apple Developer Program.
-- Zoom buttons on the map (offered; the owner was fine without).
-- A lighter, white app bar with red as an accent only (offered, not requested).
-- Re-activating a fired reminder from History (the owner's wording was unclear; ask).
-- More reminder features, suggested 2026-10-03 and not yet chosen: "every N" intervals,
-  repeat until a date or a count, nag until done, saved places (Home, Work), a place plus
-  a time window, a home-screen widget, clear history, a warning when reminders can't fire.
-  A full-screen alarm-style alert was advised against (Play restricts the permission).
-- A chat that answers questions about the notes, using search to find the passages to answer
-  from. The owner named it as a possible next step after search.
-
-### 2026-12-08 brainstorm (logged for future releases)
-
-**Features:**
-- **Interactive checklists inside notes.** Toggleable checkable lines tailored for errands
-  (shopping lists, packing lists); checking off the last item on a note with a waiting nearby
-  reminder can offer one-tap "Mark reminder done".
-- **One-tap "Directions" on nearby alerts + "Errands near me" map.** Add a `Directions` action
-  button to nearby reminder notifications to open navigation straight to the matched place, plus
-  a map view from the Reminders screen plotting all waiting location and nearby reminders around
-  the user with open/closed status.
-- **Capture from anywhere on Android.** Android Share Sheet target (`ACTION_SEND`, pre-filling
-  the pin if shared from Google Maps), home-screen widgets (upcoming reminders list and one-tap
-  voice Quick Add), and launcher app shortcuts / Quick Settings tile (Voice Quick Add, New Note,
-  Search).
-- **Zero-cost "Related notes" + on-device "Ask My Notes".** Show a "Related notes" strip at the
-  bottom of the editor by comparing the current note's existing embeddings against other notes
-  (no extra model or network calls). For Q&A over notes, pair the existing hybrid search and
-  passage retrieval with on-device Gemini Nano (ML Kit GenAI) on supported phones, or keep a
-  single swappable model adapter for an optional cloud model.
-- **Smart reminder suggestion pills while typing.** Reuse `ErrandGuess` and `SpokenTime` in the
-  note editor to show a subtle one-tap chip (e.g., *"Remind near any pharmacy?"* or *"Remind
-  tomorrow 9:00 AM?"*) without opening menus.
-- **Place + time window reminders.** Combine location/nearby triggers with a time or day window
-  (e.g., *"when I get home after 6 PM"*, *"near a pharmacy on weekdays"*).
-- **Backup and export/import.** Local export/import (ZIP of Markdown notes, or full JSON/archive
-  backup including folders, saved places, and reminders), laying groundwork for optional Google
-  Drive sync later.
-
-**UX refinements:**
-- **Show active reminders in the note editor and note cards.** Add a compact reminder chip bar
-  inside the note editor (tap to edit or mark done) and a subtle reminder badge on note cards in
-  folder lists.
-- **Reminder health banner.** Show a warning banner on the Reminders screen only when something
-  blocks delivery (background location revoked, location off, exact alarms off, notifications
-  off), with a one-tap button to fix it.
-- **Upgrade the "Make Note" start tab.** Add quick Time / Place / Nearby reminder pills and
-  draft preservation so the home tab can do more than save a plain note.
-- **Safer folder and note management.** Rename folders; offer *"Move notes to Unclassified"*
-  when deleting a folder; add an Undo snackbar or 30-day Trash instead of permanent immediate
-  deletion; add pin-to-top and sort options (recently edited, A–Z, created) in folder note lists.
-- **Nearby reminders, history, and Settings polish.**
-  - Flexible quiet zones: per-saved-place *"Mute nearby errands here"* toggle (e.g., Work or
-    School, beyond just `"Home"`), plus a quick *"Pause nearby alerts for today"* switch.
-  - History actions: *"Clear history"* and *"Remind again"* on fired reminders.
-  - Auto-name dropped map pins via reverse geocoding instead of showing raw coordinates.
-  - Expand Settings (currently theme-only) with customizable snooze lengths, default geofence
-    radius, and nearby quiet window / alert radius.
-
-**Under-the-hood cleanup:**
-- Compact the place picker's bottom panel while the keyboard is open so more of the map stays
-  visible.
-- Enable R8 code shrinking (`minifyEnabled true`) with MediaPipe keep rules to shrink the ~31 MB
-  release APK.
-- Move project instructions from `CLAUDE.md` to `AGENTS.md` (with `CLAUDE.md` holding
-  `@AGENTS.md`) to match the `Projects` folder convention.
-
-**Candidate v3.4 bundle:** active reminders in the note editor, interactive checklists (with
-nearby auto-complete), one-tap Directions on nearby alerts, Android Share Sheet, and the
-Reminder Health Banner.
