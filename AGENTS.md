@@ -113,6 +113,7 @@ signing happens in `.github/workflows/release.yml` from repository secrets.
 
 - **Do not push to `master` directly.** GitHub has a rule that changes go through a pull request. Work on a branch, push it, and open or hand over a pull request.
 - The owner has given standing permission to commit and push finished, verified work to branches. Merging into `master` needs to be asked for.
+- **Keep idea brainstorming out of this public repo.** Only document what was built, decisions made, and technical open items in `docs/HISTORY.md` — never commit feature wishlists or brainstorm logs.
 - **Verify in the running app**, not only with tests: build, install on an emulator, and drive the affected screens in light and dark theme.
 - Comments say what the code is for or why it is the way it is, in plain words. Match the surrounding style.
 - When a piece of work is finished, add a dated entry to `docs/HISTORY.md` so the next session starts from the same picture.
